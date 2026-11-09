@@ -14,6 +14,16 @@ const options = {
       title: "Healthcore REST API🤘",
       description: "This file is an auto-generated swagger doc from JSDoc comments.",
     },
+    components: {
+      securitySchemes: {
+        ApiKeyAuth: {
+          type: "apiKey",
+          in: "header",
+          name: "x-api-key",
+        },
+      },
+    },
+    security: [{ ApiKeyAuth: [] }],
   },
   apis: ["./routes/info.js", "./routes/data.js", "./routes/devices.js", "./routes/devices-groups.js", "./routes/scenarios.js", "./routes/alerts.js", "./routes/update.js", "./routes/reports.js"],
 };

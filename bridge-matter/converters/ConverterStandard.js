@@ -19,95 +19,6 @@ class ConverterStandard {
             1029: "relativeHumidityMeasurement",
             1030: "occupancySensing"
         };
-
-        // =============================================================================================
-        // Define the standard properties for Matter devices
-        // =============================================================================================
-
-        // Temperature property
-        // EP 1: Temperature (temperatureMeasurement, Matter cluster 1026, measuredValue)
-        this.properties["temperatureMeasurement"] = {};
-        this.properties["temperatureMeasurement"]["measuredValue"] = {
-            name:               "temperature",
-            reportingInclude:   true,
-            reportingRole:      "sensor",
-            standard:           false,
-            notify:             false,
-            read:               true,
-            write:              false,
-            anyValue:           0,
-            valueType:          "Numeric"
-        };
-
-        // EP 1: Humidity (relativeHumidityMeasurement, Matter cluster 1029, measuredValue)
-        this.properties["relativeHumidityMeasurement"] = {};
-        this.properties["relativeHumidityMeasurement"]["measuredValue"] = {
-            name:               "humidity",
-            reportingInclude:   true,
-            reportingRole:      "sensor",
-            standard:           false,
-            notify:             false,
-            read:               true,
-            write:              false,
-            anyValue:           0,
-            valueType:          "Numeric"
-        };
-
-        // EP 1: Pressure (pressureMeasurement, Matter cluster 1027, measuredValue)
-        this.properties["pressureMeasurement"] = {};
-        this.properties["pressureMeasurement"]["measuredValue"] = {
-            name:               "pressure",
-            reportingInclude:   true,
-            reportingRole:      "sensor",
-            standard:           false,
-            notify:             false,
-            read:               true,
-            write:              false,
-            anyValue:           0,
-            valueType:          "Numeric"
-        };
-
-        // EP 1: Occupancy (occupancySensing, Matter cluster 1030, occupancy)
-        this.properties["occupancySensing"] = {};
-        this.properties["occupancySensing"]["occupancy"] = {
-            name:               "occupancy",
-            reportingInclude:   true,
-            reportingRole:      "sensor",
-            standard:           false,
-            notify:             false,
-            read:               true,
-            write:              false,
-            anyValue:           ["occupied", "unoccupied"],
-            valueType:          "Options"
-        };
-
-        // EP 1: Power (onOff, Matter cluster 6, onOff)
-        this.properties["onOff"] = {};
-        this.properties["onOff"]["onOff"] = {
-            name:               "power",
-            reportingInclude:   true,
-            reportingRole:      "actuator",
-            standard:           false,
-            notify:             false,
-            read:               true,
-            write:              true,
-            anyValue:           ["on", "off"],
-            valueType:          "Options"
-        };
-
-        // EP 1: Battery (powerSource, Matter cluster 47, batPercentRemaining)
-        this.properties["powerSource"] = {};
-        this.properties["powerSource"]["batPercentRemaining"] = {
-            name:               "battery",
-            reportingInclude:   true,
-            reportingRole:      "sensor",
-            standard:           false,
-            notify:             false,
-            read:               true,
-            write:              false,
-            anyValue:           0,
-            valueType:          "Numeric"
-        };
     }
 
     /**
@@ -186,44 +97,19 @@ class ConverterStandard {
         return undefined;
     }
 
+    /**
+     * Converts a Matter value to a Healthcore value. A converter overrides this method for its properties.
+     * @param {object} property - The property that was read.
+     * @param {*} anyValue - The raw Matter value.
+     * @param {object} data - Additional data, e.g. the endpoint ID.
+     * @returns {object|undefined} The converted value, or `undefined` if the property is unknown.
+     */
     get(property, anyValue, data = {}) {
-        if (!property || property.read === false) {
-            return undefined;
-        }
-
-        const propertyName = property.name.replace(/_endpoint_\d+$/, "");
-        let value = anyValue;
-        if (propertyName === "temperature" || propertyName === "humidity") {
-            value = Number(anyValue) / 100;
-        }
-        else if (propertyName === "pressure") {
-            value = Number(anyValue) / 10;
-        }
-        else if (propertyName === "occupancy") {
-            value = Number(anyValue) !== 0 ? "occupied" : "unoccupied";
-        }
-        else if (propertyName === "power") {
-            value = Boolean(anyValue) ? "on" : "off";
-        }
-        else if (propertyName === "battery") {
-            value = Number(anyValue) / 2;
-        }
-        else {
-            return undefined;
-        }
-
-        const valueAsNumeric = propertyName === "occupancy" ? Number(value === "occupied") :
-            propertyName === "power" ? Number(value === "on") : value;
-        return {
-            value,
-            valueAsNumeric,
-            valueType: typeof value === "number" ? "number" : "string",
-            endpointId: data.endpointId || 1
-        };
+        return undefined;
     }
 
     /**
-     * Converts a value to a Matter write command. A converter for a new device overrides this method for its writable properties.
+     * Converts a value to a Matter write command. A converter overrides this method for its writable properties.
      * @param {object} property - The property to write.
      * @param {*} anyValue - The requested value.
      * @returns {{client: string, commandName: string, args: Array, clusterId: number, attributeName: string, attributeValue: *}|undefined}
@@ -231,6 +117,37 @@ class ConverterStandard {
      *   or `undefined` if the property is not writable.
      */
     set(property, anyValue) {
+        return undefined;
+    }
+
+    /**
+     * Helper for converters that define the "power" property (onOff cluster): converts the Matter value to "on" / "off".
+     * @param {object} property - The power property.
+     * @param {*} anyValue - The raw Matter value.
+     * @param {object} data - Additional data, e.g. the endpoint ID.
+     * @returns {object|undefined} The converted value, or `undefined` if the property is not a readable power property.
+     */
+    getPower(property, anyValue, data = {}) {
+        if (!property || property.read === false || property.name.replace(/_endpoint_\d+$/, "") !== "power") {
+            return undefined;
+        }
+
+        const value = Boolean(anyValue) ? "on" : "off";
+        return {
+            value,
+            valueAsNumeric: Number(value === "on"),
+            valueType: "string",
+            endpointId: data.endpointId || 1
+        };
+    }
+
+    /**
+     * Helper for converters that define the "power" property (onOff cluster): converts "on" / "off" to a Matter command.
+     * @param {object} property - The power property.
+     * @param {*} anyValue - The requested value.
+     * @returns {object|undefined} The command to send, or `undefined` if the property is not a writable power property.
+     */
+    setPower(property, anyValue) {
         if (!property || property.write !== true || property.name.replace(/_endpoint_\d+$/, "") !== "power") {
             return undefined;
         }

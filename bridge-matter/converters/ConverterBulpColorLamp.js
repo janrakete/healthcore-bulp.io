@@ -35,6 +35,9 @@ class ConverterBulpColorLamp extends ConverterStandard {
         this.powerType  = "MAINS";
         this.vendorName = "bulp";
 
+        // The helper methods are inherited, but not the standard properties: only what the lamp provides is defined below (no sensors, no battery)
+        this.properties = {};
+
         this.attributeConversions = [
             {
                 clusterId: 8,
@@ -85,6 +88,20 @@ class ConverterBulpColorLamp extends ConverterStandard {
                 fromMatter: value => Number(value) > 0 ? Math.round(1000000 / Number(value)) : undefined
             }
         ];
+
+        // EP 1: Power (onOff, Matter cluster 6, onOff)
+        this.properties["onOff"] = {};
+        this.properties["onOff"]["onOff"] = {
+            name:               "power",
+            reportingInclude:   true,
+            reportingRole:      "actuator",
+            standard:           false,
+            notify:             false,
+            read:               true,
+            write:              true,
+            anyValue:           ["on", "off"],
+            valueType:          "Options"
+        };
 
         // EP 1: Brightness (levelControl, Matter cluster 8, currentLevel)
         this.properties["levelControl"] = {};
@@ -157,7 +174,7 @@ class ConverterBulpColorLamp extends ConverterStandard {
             };
         }
 
-        return super.get(property, anyValue, data);
+        return this.getPower(property, anyValue, data);
     }
 
     set(property, anyValue) {
@@ -178,7 +195,7 @@ class ConverterBulpColorLamp extends ConverterStandard {
             };
         }
 
-        return super.set(property, anyValue);
+        return this.setPower(property, anyValue);
     }
 
 

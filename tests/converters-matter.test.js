@@ -1,5 +1,6 @@
 const { ConverterStandard } = require("../bridge-matter/converters/ConverterStandard");
 const { ConverterBulpColorLamp } = require("../bridge-matter/converters/ConverterBulpColorLamp");
+const { ConverterTapoL535E } = require("../bridge-matter/converters/ConverterTapoL535E");
 const { Converters } = require("../bridge-matter/converters");
 
 test("converter manager returns the standard Matter converter", () => {
@@ -27,70 +28,78 @@ test("converter manager detects the Bulp lamp by its Matter clusters", () => {
   expect(converters.findForNode({ endpoints: [] })).toBeInstanceOf(ConverterStandard);
 });
 
+test("converter manager selects the Tapo L535E converter ahead of the generic color lamp", () => {
+  const converters = new Converters();
+  const node = {
+    endpoints: [{
+      state: {
+        basicInformation: {
+          vendorName: "TP-Link",
+          productName: "Tapo L535E"
+        }
+      },
+      behaviors: {
+        forCluster: clusterId => [6, 8, 768].includes(clusterId) ? {} : undefined,
+        elementsOf: () => ({
+          attributes: new Set(["currentHue", "currentSaturation", "colorTemperatureMireds"]),
+          commands: new Set(["moveToHue", "moveToSaturation", "moveToColorTemperature"])
+        })
+      }
+    }]
+  };
+
+  expect(converters.findForNode(node)).toBeInstanceOf(ConverterTapoL535E);
+
+  node.endpoints[0].state.basicInformation = { vendorName: "Tapo", productName: "Smart Multicolor Bulb", vendorId: 5010, productId: 769 }; // identity as reported by the real lamp
+  expect(converters.findForNode(node)).toBeInstanceOf(ConverterTapoL535E);
+});
+
+test("the Matter base converter defines no properties on its own", () => {
+  const base = new ConverterStandard();
+
+  expect(base.properties).toEqual({});
+  expect(base.readableAttributes()).toEqual([]);
+  expect(new ConverterTapoL535E().properties).not.toHaveProperty("temperatureMeasurement");
+  expect(new ConverterBulpColorLamp().properties).not.toHaveProperty("powerSource");
+});
+
 describe("Matter ConverterStandard", () => {
-  const converter = new ConverterStandard();
-
-  test("derives the readable attributes from its properties", () => {
-    expect(converter.readableAttributes()).toEqual(expect.arrayContaining([
-      [6, ["onOff"]],
-      [47, ["batPercentRemaining"]],
-      [1026, ["measuredValue"]],
-      [1027, ["measuredValue"]],
-      [1029, ["measuredValue"]],
-      [1030, ["occupancy"]]
-    ]));
-    expect(converter.readableAttributes()).toHaveLength(6);
-  });
-
-  test("includes the attributes added by a specific converter and skips unreadable or unknown ones", () => {
+  test("derives the readable attributes from the properties of a specific converter, skipping unreadable or unknown ones", () => {
     const lamp = new ConverterBulpColorLamp();
-    expect(lamp.readableAttributes()).toEqual(expect.arrayContaining([
+    expect(lamp.readableAttributes()).toEqual([
+      [6, ["onOff"]],
       [8, ["currentLevel"]],
       [768, ["currentHue", "currentSaturation", "colorTemperatureMireds"]]
-    ]));
+    ]);
 
-    const custom = new ConverterStandard();
-    custom.properties["onOff"]["onOff"].read = false;
-    custom.properties["unknownCluster"] = { someAttribute: { name: "some", read: true } };
-    const clusterIds = custom.readableAttributes().map(([clusterId]) => clusterId);
+    lamp.properties["onOff"]["onOff"].read = false;
+    lamp.properties["unknownCluster"] = { someAttribute: { name: "some", read: true } };
+    const clusterIds = lamp.readableAttributes().map(([clusterId]) => clusterId);
     expect(clusterIds).not.toContain(6);
-    expect(clusterIds).toHaveLength(5);
+    expect(clusterIds).toHaveLength(2);
   });
 
-  test("converts Matter temperature values from centidegrees", () => {
-    const property = converter.getPropertyByAttribute(1026, "measuredValue");
-    expect(converter.get(property, 2345)).toEqual({
-      value: 23.45,
-      valueAsNumeric: 23.45,
-      valueType: "number",
-      endpointId: 1
-    });
-  });
-
-  test("converts humidity and pressure values to standard units", () => {
-    expect(converter.get(converter.getPropertyByAttribute(1029, "measuredValue"), 4567).value).toBe(45.67);
-    expect(converter.get(converter.getPropertyByAttribute(1027, "measuredValue"), 1003).value).toBe(100.3);
-  });
-
-  test("converts occupancy, power, and battery attributes", () => {
-    expect(converter.get(converter.getPropertyByAttribute(1030, "occupancy"), 1).value).toBe("occupied");
-    expect(converter.get(converter.getPropertyByAttribute(6, "onOff"), false).value).toBe("off");
-    expect(converter.get(converter.getPropertyByAttribute(47, "batPercentRemaining"), 150).value).toBe(75);
+  test("converts the power attribute for converters that define it", () => {
+    const lamp = new ConverterBulpColorLamp();
+    expect(lamp.get(lamp.getPropertyByAttribute(6, "onOff"), false).value).toBe("off");
+    expect(lamp.get(lamp.getPropertyByAttribute(6, "onOff"), true).value).toBe("on");
+    expect(lamp.set(lamp.getPropertyByAttribute(6, "onOff"), "on").commandName).toBe("on");
+    expect(() => lamp.set(lamp.getPropertyByAttribute(6, "onOff"), "dim")).toThrow();
   });
 
   test("ignores unsupported Matter attributes", () => {
-    expect(converter.getPropertyByAttribute(1026, "unknownAttribute")).toBeUndefined();
+    const lamp = new ConverterBulpColorLamp();
+    expect(lamp.getPropertyByAttribute(1026, "measuredValue")).toBeUndefined();
+    expect(lamp.getPropertyByAttribute(8, "unknownAttribute")).toBeUndefined();
   });
 
   test("keeps attribute values distinct across Matter endpoints", () => {
-    const property = converter.getPropertyByAttribute(1026, "measuredValue");
-    expect(converter.get(property, 2345, { endpointId: 2 }).endpointId).toBe(2);
-    expect(
-      converter.propertiesForEndpoints([1, 2]).temperatureMeasurement.measuredValue_endpoint_2.name
-    ).toBe("temperature_endpoint_2");
+    const lamp = new ConverterBulpColorLamp();
+    const property = lamp.getPropertyByAttribute(6, "onOff");
+    expect(lamp.get(property, true, { endpointId: 2 }).endpointId).toBe(2);
+    expect(lamp.propertiesForEndpoints([1, 2]).onOff.onOff_endpoint_2.name).toBe("power_endpoint_2");
   });
 });
-
 describe("Matter Bulp color lamp converter", () => {
   const converter = new ConverterBulpColorLamp();
 
@@ -123,5 +132,37 @@ describe("Matter Bulp color lamp converter", () => {
     expect(
       converter.get(converter.getPropertyByAttribute(clusterId, attributeName), command.attributeValue).value
     ).toBe(value);
+  });
+});
+
+describe("Matter Tapo L535E converter", () => {
+  const converter = new ConverterTapoL535E();
+
+  test("converts and writes color temperature in Kelvin", () => {
+    const property = converter.getPropertyByName("colorTemperature");
+    const command = converter.set(property, 4000);
+
+    expect(converter.properties.colorControl.colorTemperatureMireds.write).toBe(true);
+    expect(command).toMatchObject({
+      client: "colorControl",
+      commandName: "moveToColorTemperature",
+      clusterId: 768,
+      attributeName: "colorTemperatureMireds",
+      attributeValue: 250
+    });
+    expect(command.args).toEqual([{
+      colorTemperatureMireds: 250,
+      transitionTime: 0,
+      optionsMask: 0,
+      optionsOverride: 0
+    }]);
+    expect(converter.get(property, command.attributeValue).value).toBe(4000);
+  });
+
+  test("rejects color temperatures outside the bulb's supported range", () => {
+    const property = converter.getPropertyByName("colorTemperature");
+
+    expect(() => converter.set(property, 2499)).toThrow("between 2500 and 6500");
+    expect(() => converter.set(property, 6501)).toThrow("between 2500 and 6500");
   });
 });

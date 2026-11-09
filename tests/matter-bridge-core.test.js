@@ -1,9 +1,8 @@
 const { MatterBridgeCore, matterClientModule } = require("../bridge-matter/MatterBridgeCore");
-const { ConverterStandard } = require("../bridge-matter/converters/ConverterStandard");
 const { ConverterBulpColorLamp } = require("../bridge-matter/converters/ConverterBulpColorLamp");
 const { Converters } = require("../bridge-matter/converters");
 
-function createFixture({ connected = true, converter = new ConverterStandard(), converters } = {}) {
+function createFixture({ connected = true, converter = new ConverterBulpColorLamp(), converters } = {}) {
   const mqttClient = { publish: jest.fn() };
   const bridgeStatus = {
     devicesConnected: new Map(),
@@ -36,19 +35,19 @@ function createFixture({ connected = true, converter = new ConverterStandard(), 
 describe("MatterBridgeCore", () => {
   test("registers a commissioned peer and forwards endpoint-specific values", async () => {
     const { core, bridgeStatus, mqttClient, node, listeners } = createFixture();
-    node.endpoints = [{ // endpoint 2 with a temperature cluster, like matter.js: the change event is "<attribute>$Changed" of the cluster behavior
+    node.endpoints = [{ // endpoint 2 with an onOff cluster, like matter.js: the change event is "<attribute>$Changed" of the cluster behavior
       number: 2,
-      behaviors: { forCluster: clusterId => clusterId === 1026 ? { clusterId } : undefined },
-      eventsOf: () => ({ "measuredValue$Changed": { on: handler => { listeners.attributes = handler; } } })
+      behaviors: { forCluster: clusterId => clusterId === 6 ? { clusterId } : undefined },
+      eventsOf: () => ({ "onOff$Changed": { on: handler => { listeners.attributes = handler; } } })
     }];
     const controller = { peers: { commission: jest.fn().mockResolvedValue(node) } };
 
     await core.commission(controller, { id: "device-1", pairingCode: "12345678901" }, { productName: "Matter device" });
-    listeners.attributes(2345, 2000);
+    listeners.attributes(true, false);
 
     expect(controller.peers.commission).toHaveBeenCalledWith({ id: "device-1", pairingCode: "12345678901" });
     expect(bridgeStatus.devicesConnected.get("device-1")).toBe(node);
-    expect(mqttClient.publish).toHaveBeenCalledWith("server/devices/values/get", expect.stringContaining("temperature_endpoint_2"));
+    expect(mqttClient.publish).toHaveBeenCalledWith("server/devices/values/get", expect.stringContaining("power_endpoint_2"));
   });
 
   test("does not register a peer when commissioning fails", async () => {

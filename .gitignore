@@ -8,6 +8,7 @@ key.pem
 *.log
 *.tmp*
 /bridge-zigbee/devices.db
+/bridge-matter/storage
 push-firebase-admin.json
 /.claude
 healthcore_database.db

@@ -74,7 +74,11 @@ class Converters {
      * @returns {ConverterStandard|undefined} An instance of the converter if found, otherwise the standard converter.
      */
     findForNode(node) {
-        for (const ConverterClass of this.converterMap.values()) {
+        const ConverterClasses = [...this.converterMap.values()].sort(
+            (left, right) => (right.priority || 0) - (left.priority || 0)
+        );
+
+        for (const ConverterClass of ConverterClasses) {
             if (typeof ConverterClass.supportsNode === "function" && ConverterClass.supportsNode(node)) {
                 return new ConverterClass();
             }

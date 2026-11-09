@@ -78,9 +78,10 @@ class MatterBridgeCore {
    */
   async commission(controller, options, metadataForNode, registrationOptions = {}) {
     const node      = await controller.peers.commission(options);
+    const uuid      = String(node.id ?? options.id); // matter.js assigns the node ID itself (a given "id" is ignored), and this ID is what peers.get() needs to find the node again after a restart
     const converter = this.converterForNode(node);
     const metadata  = typeof metadataForNode === "function" ? metadataForNode(node, converter) : metadataForNode; // Get metadata for the node, either from the function or directly provided object
-    this.registerNode(node, options.id, metadata, registrationOptions, converter);
+    this.registerNode(node, uuid, metadata, registrationOptions, converter);
     return node;
   }
 

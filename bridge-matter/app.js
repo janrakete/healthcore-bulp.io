@@ -14,7 +14,6 @@ const common          = require("../common");
 const BRIDGE_PREFIX = "matter";
 
 const apiKeyAuth      = require("../server/middleware/auth");
-const { randomUUID }  = require("crypto");
 
 /**
  * Load the core of the bridge (handling of Matter nodes)
@@ -120,9 +119,7 @@ async function startBridgeAndServer() {
 
     try {
       const matterController     = await getMatterController();
-      const uuid                 = randomUUID();
       const commissioningOptions = {
-        id:          uuid,
         pairingCode: pairingCode.trim(),
       };
 
@@ -135,7 +132,7 @@ async function startBridgeAndServer() {
       }
 
       let metadata = {}; // metadata of the device, built once by the callback below and reused for the message to the server
-      await matterBridge.commission(
+      const commissionedNode = await matterBridge.commission(
         matterController,
         commissioningOptions,
         function (commissionedNode, deviceConverter) { // Callback function to handle the commissioned device and extract its metadata
@@ -145,7 +142,7 @@ async function startBridgeAndServer() {
           
           metadata = {
             productName: deviceConverter.constructor.productName,
-            vendorName:  "Matter",
+            vendorName:  commissionedNode.state?.basicInformation?.vendorName || "Matter", // vendor reported by the device itself
             name:        request.body.name || "",
             description: request.body.description || "",
             powerType:   deviceConverter.powerType,
@@ -156,6 +153,7 @@ async function startBridgeAndServer() {
         { reportInitialStatus: false },
       );
 
+      const uuid             = String(commissionedNode.id); // the ID matter.js assigned to the node
       let message            = { uuid: uuid, bridge: BRIDGE_PREFIX, ...metadata };
       message.forceReconnect = false; // because this is Matter, the device is already connected after commissioning
 
@@ -165,6 +163,11 @@ async function startBridgeAndServer() {
     }
     catch (error) {
       common.conLog("Matter: Commissioning failed: " + error.message, "red");
+
+      for (const cause of (error.errors || [])) { // Aggregate errors (e.g. failed discovery attempts) hide the real cause in their nested errors
+        common.conLog("Matter: Commissioning attempt error: " + (cause && cause.message ? cause.message : cause), "red");
+      }
+      
       return response.status(400).json({ status: "error", error: error.message });
     }
   });
@@ -210,8 +213,9 @@ async function startBridgeAndServer() {
 
       common.conLog("MQTT: Subscribed to Matter topics from broker", "yel");
 
-      let message    = {};
-      message.bridge = BRIDGE_PREFIX;
+      let message            = {};
+      message.bridge         = BRIDGE_PREFIX;
+      message.forceReconnect = true; // server answers with "reconnect", so all registered devices are connected again after a restart
       mqttClient.publish("server/devices/refresh", JSON.stringify(message)); // request all registered Matter devices from server
     });
 
@@ -285,6 +289,25 @@ async function startBridgeAndServer() {
   let matterControllerPromise;
 
   /**
+   * Logs every Matter device in pairing mode that is seen via BLE (address, RSSI, discriminator),
+   * so a failed commissioning can be traced back to "lamp not seen" or "wrong code".
+   * @function bleDebugLogStart
+   */
+  function bleDebugLogStart() {
+    try {
+      const noble = require("@stoprocent/noble");
+      noble.on("discover", (peripheral) => {
+        const data          = peripheral.advertisement && peripheral.advertisement.serviceData ? peripheral.advertisement.serviceData.find((entry) => String(entry.uuid).toLowerCase().endsWith("fff6")) : undefined; // find Matter BLE service data with UUID ending in "fff6"
+        const discriminator = data && data.data.length >= 3 ? (data.data[1] | ((data.data[2] & 0x0f) << 8)) : undefined; // extract the 12-bit discriminator from the service data
+        common.conLog("Matter: BLE device seen: " + peripheral.address + " RSSI " + peripheral.rssi + " discriminator " + discriminator + " (short " + (discriminator >> 8) + ")", "std", false); // log the BLE device details for debugging
+      });
+    }
+    catch (error) {
+      common.conLog("Matter: BLE debug logging not available: " + error.message, "yel");
+    }
+  }
+
+  /**
    * Gets the Matter controller. The controller is created on first use (with Bluetooth for commissioning).
    * @async
    * @function getMatterController
@@ -293,14 +316,18 @@ async function startBridgeAndServer() {
   async function getMatterController() {
     if (!matterControllerPromise) {
       matterControllerPromise = (async function () {
-        const [{ Environment, ServerNode, singleton }, { Ble }, { NodeJsBle }] = await Promise.all([
+        const [{ Environment, ServerNode }] = await Promise.all([
           import("@matter/main"),
-          import("@matter/main/protocol"),
-          import("@matter/nodejs-ble"),
+          import("@matter/nodejs-ble"), // registers the BLE support, which is switched on by the variable below
         ]);
-        const environment = Environment.default;
-        Ble.get           = singleton(() => new NodeJsBle({ environment }));
-        return ServerNode.create({ id: "healthcore-matter" });
+        Environment.default.vars.set("ble.enable", true); // without this variable matter.js discovers devices on the IP network only
+        Environment.default.vars.set("storage.path", require("path").join(__dirname, "storage")); // keep fabric and pairing data next to the bridge instead of in %APPDATA%
+        bleDebugLogStart();
+        // The controller must use BLE as a central (outbound), but the node itself must not act as a BLE
+        // peripheral. Otherwise the peripheral transport is chosen for BLE addresses and connecting fails.
+        const node = await ServerNode.create({ id: "healthcore-matter", network: { ble: false }, controller: { ble: true } });
+        await node.start(); // bring the node online right away, otherwise stored peers can't be controlled after a restart
+        return node;
       })();
     }
     return matterControllerPromise;
@@ -461,6 +488,9 @@ async function startBridgeAndServer() {
       const node = matterController.peers.get(device.uuid);
       if (node) {
         matterBridge.registerNode(node, device.uuid, device);
+      }
+      else {
+        common.conLog("Matter: Registered device " + device.uuid + " is unknown to the Matter controller (not paired with this bridge?)", "red");
       }
     }
   }
@@ -639,14 +669,17 @@ async function startBridgeAndServer() {
       message.uuid   = data.uuid;
       message.bridge = BRIDGE_PREFIX;
       message.values = updates;
+      message.callID = data.callID; // the server resolves the waiting API call by this callID
       mqttClient.publish("server/devices/values/get", JSON.stringify(message)); // publish new values to MQTT broker
+      return;
     }
     catch (error) {
       common.conLog("Matter: Error setting values of " + data.uuid + ": " + error.message, "red");
       response.error = error.message;
     }
 
-    mqttClient.publish("matter/devices/values/set/response", JSON.stringify(response)); // ... publish response to MQTT broker
+    // On error the server only listens on its own topics, so the failure is also reported there to end the API call
+    mqttClient.publish("server/devices/values/get", JSON.stringify({ uuid: data.uuid, bridge: BRIDGE_PREFIX, values: {}, callID: data.callID, status: "error", error: response.error }));
   }
 
   /**
