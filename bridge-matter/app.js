@@ -299,7 +299,7 @@ async function startBridgeAndServer() {
       noble.on("discover", (peripheral) => {
         const data          = peripheral.advertisement && peripheral.advertisement.serviceData ? peripheral.advertisement.serviceData.find((entry) => String(entry.uuid).toLowerCase().endsWith("fff6")) : undefined; // find Matter BLE service data with UUID ending in "fff6"
         const discriminator = data && data.data.length >= 3 ? (data.data[1] | ((data.data[2] & 0x0f) << 8)) : undefined; // extract the 12-bit discriminator from the service data
-        common.conLog("Matter: BLE device seen: " + peripheral.address + " RSSI " + peripheral.rssi + " discriminator " + discriminator + " (short " + (discriminator >> 8) + ")", "std", false); // log the BLE device details for debugging
+        common.conLog("Matter: BLE device seen: " + peripheral.address + " RSSI " + peripheral.rssi + " discriminator " + discriminator + " (short " + (discriminator >> 8) + ")", "yel", false); // log the BLE device details for debugging
       });
     }
     catch (error) {
