@@ -104,10 +104,9 @@ These tests require real hardware, running services, or the mobile app and canno
 
 ---
 
-## 8 - Healthcheck and Swagger
+## 8 - Swagger
 
 | # | Test | Explanation |
 |---|------|-------------|
-| 52 | **Healthcheck returns status of all processes** | Open `http://localhost:{CONF_portHealthcheck}/` in a browser. Start and stop several bridges, server and broker. See output in terminal. |
-| 53 | **Swagger UI loads** | Open `http://localhost:9998/api-docs` in a browser. The Swagger UI should render with all documented endpoints grouped by tag (Data, Devices, Scenarios, Alerts). Verify you can expand each endpoint and see its parameters, request body, and response schema. |
-| 54 | **Swagger JSON spec is valid** | Open `http://localhost:9998/swagger.json` and paste the output into [editor.swagger.io](https://editor.swagger.io). It should parse without errors and match the actually implemented routes. |
+| 52 | **Swagger UI loads** | Open `http://localhost:9998/api-docs` in a browser. The Swagger UI should render with all documented endpoints grouped by tag (Data, Devices, Scenarios, Alerts). Verify you can expand each endpoint and see its parameters, request body, and response schema. |
+| 53 | **Swagger JSON spec is valid** | Open `http://localhost:9998/swagger.json` and paste the output into [editor.swagger.io](https://editor.swagger.io). It should parse without errors and match the actually implemented routes. |

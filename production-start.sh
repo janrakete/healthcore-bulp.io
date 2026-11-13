@@ -3,7 +3,7 @@
 # =============================================================================
 # Healthcore start script 
 # =============================================================================
-# Starts all microservices (bridges, broker, server, healthcheck) via PM2.
+# Starts all microservices (bridges, broker and server) via PM2.
 #
 # Supported platforms:
 #   - macOS / Linux: runs natively in bash

@@ -3,7 +3,7 @@
 # =============================================================================
 # Healthcore stop script
 # =============================================================================
-# Stops all microservices (bridges, broker, server, healthcheck) via PM2.
+# Stops all microservices (bridges, broker and server) via PM2.
 #
 # Supported platforms:
 #   - macOS / Linux: runs natively in bash
@@ -154,7 +154,6 @@ SERVICE_PORTS=(
   "$CONF_portBridgeBluetooth"
   "$CONF_portBridgeLoRa"
   "$CONF_portBridgeMatter"
-  "$CONF_portHealthcheck"
 )
 
 echo "🧨 Releasing service ports ..."

@@ -34,7 +34,6 @@ So let’s democratize and de-monopolize the healthcare sector. Make healthcare 
 - 💻 [Installation (software)](#-installation-software)
 - 🔐 [Security](#-security)
 - 🔌 [API communication](#-api-communication)
-- 📈 [Healthcheck](#-healthcheck)
 - 🧩 [Own converters](#-own-converters)
 - 💓 [External data via APIs](#-external-data-via-apis)
 - 🤖 [Using an LLM for reports](#-using-an-llm-for-reports)
@@ -188,7 +187,6 @@ Healthcore keeps three independent concepts separate:
 ├── bridge-integrations/   # External API providers ↔ MQTT bridge (Google Health, Garmin, …)
 │   └── converters/        # Provider converters
 ├── tests/                 # Jest tests, manual tests and example device firmware
-├── healthcheck/           # Healthcheck (see below)
 ```
 
 > [!NOTE]  
@@ -383,20 +381,6 @@ await fetch(API + "/devices/matter/" + uuid, {
 ---
 
 If you need to find the IP address of the server on the local network: The Healthcore server uses a Bonjour service to make itself known on the network. The default identifier is “healthcore”, but it can be customized in the `.env` file with `CONF_serverIDBonjour`.
-
-## 📈 Healthcheck
-Healthcore has an integrated dashboard (= Healthcheck) to view the status of the system and to display several data from the APIs.
-
-How to start Healthcheck:
-```bash
-node healthcheck/app.js
-```
-
-Then open a browser und type:  
-```bash
-http://localhost:9990
-```
-9990 is the standard port Healthcheck and localhost the standard base URL, configured in `.env` - overwrite it in `.env.local` if you want. If you also want to call the Healthcheck from another client in the same network, please use the IP that is displayed in the console after start. 
 
 ## 🧩 Own converters
 The **own converters** subsystem lets you transform raw device data (e.g., binary BLE characteristic values) into structured JSON properties that your interface (i.e. your app) can use. Each bridge (Bluetooth, ZigBee, LoRa, HTTP) has its own `converters/` folder with individual converter classes extending a shared `ConverterStandard` base. 

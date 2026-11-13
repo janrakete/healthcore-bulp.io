@@ -23,9 +23,9 @@ const RULE_TYPE_SUM_BELOW_THRESHOLD       = "SumBelowThreshold"; // Rule type fo
 const RULE_TYPE_SUM_ABOVE_THRESHOLD       = "SumAboveThreshold"; // Rule type for triggering alerts when the sum of values exceeds a specified threshold
 const RULE_TYPE_NO_ACTIVITY_FOR_DURATION  = "NoActivityForDuration"; // Rule type for triggering alerts when no activity is detected for a specified duration
 const INACTIVE_SENSOR_VALUES              = new Set(["", "0", "false", "off", "no", "inactive", "undetected", "closed", "idle"]); // values treated as "no activity" by truthy/falsy inactivity rules
-const DEVICE_ALERT_SEVERITY_SCORE         = 0.9; // fixed severity for device-reported alerts (offline/low battery), which have no rule threshold to derive a score from
-const MAD_TO_STDDEV_SCALE_FACTOR          = 1.4826; // scales median absolute deviation to be comparable to a standard deviation, assuming a normal distribution
-const MAX_NORMALIZED_DEVIATION            = 6; // deviation (in "standard deviations") considered maximally severe; caps/normalizes the anomaly score
+const DEVICE_ALERT_SEVERITY_SCORE         = appConfig.CONF_alertsSeverityScore; // fixed severity for device-reported alerts (offline/low battery), which have no rule threshold to derive a score from
+const MAD_TO_STDDEV_SCALE_FACTOR          = appConfig.CONF_alertsMadToStdDevScaleFactor; // scales median absolute deviation to be comparable to a standard deviation, assuming a normal distribution
+const MAX_NORMALIZED_DEVIATION            = appConfig.CONF_alertsMaxNormalizedDeviation; // deviation (in "standard deviations") considered maximally severe; caps/normalizes the anomaly score
 
 class AlertsEngine {
   /**

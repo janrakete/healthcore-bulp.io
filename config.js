@@ -93,7 +93,6 @@ const appConfig = {
   CONF_loRaAdapterPOWER                               : process.env.CONF_loRaAdapterPOWER,
   CONF_loRaAdapterCRC                                 : process.env.CONF_loRaAdapterCRC,
   CONF_loRaAdapterRXMOD                               : process.env.CONF_loRaAdapterRXMOD,
-  CONF_portHealthcheck                                : toInt(process.env.CONF_portHealthcheck),
   CONF_baseURL                                        : process.env.CONF_baseURL,
   CONF_scanTimeDefaultSeconds                         : toInt(process.env.CONF_scanTimeDefaultSeconds),
   CONF_devicesMatterCommissionTimeoutSeconds          : toInt(process.env.CONF_devicesMatterCommissionTimeoutSeconds),
@@ -128,9 +127,6 @@ const appConfig = {
   CONF_devicesZigBeeReportingSetupCooldownSeconds     : toInt(process.env.CONF_devicesZigBeeReportingSetupCooldownSeconds),
   CONF_devicesZigBeeBatteryThresholdPercent           : toInt(process.env.CONF_devicesZigBeeBatteryThresholdPercent),
   CONF_devicesZigBeeBatteryAlertCooldownHours         : toInt(process.env.CONF_devicesZigBeeBatteryAlertCooldownHours),
-  CONF_healthcheckMaxLogs                             : toInt(process.env.CONF_healthcheckMaxLogs),
-  CONF_dashboardRefreshIntervalMs                     : toInt(process.env.CONF_dashboardRefreshIntervalMs),
-  CONF_dashboardRecentAlertsCount                     : toInt(process.env.CONF_dashboardRecentAlertsCount),
   CONF_logMaxLength                                   : toInt(process.env.CONF_logMaxLength),
   CONF_repositoryURL                                  : process.env.CONF_repositoryURL,
   CONF_osRootUser                                     : process.env.CONF_osRootUser,
@@ -156,6 +152,9 @@ const appConfig = {
   CONF_plexusJwtExpire                                : process.env.CONF_plexusJwtExpire,
   CONF_plexusJwtSecret                                : process.env.CONF_plexusJwtSecret,
   CONF_language                                       : process.env.CONF_language,
+  CONF_alertsSeverityScore                            : toFloat(process.env.CONF_alertsSeverityScore),
+  CONF_alertsMadToStdDevScaleFactor                   : toFloat(process.env.CONF_alertsMadToStdDevScaleFactor),
+  CONF_alertsMaxNormalizedDeviation                   : toFloat(process.env.CONF_alertsMaxNormalizedDeviation)
 };
 
 module.exports = appConfig;
