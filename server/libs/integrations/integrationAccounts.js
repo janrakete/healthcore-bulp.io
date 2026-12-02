@@ -1,19 +1,13 @@
 /**
  * =============================================================================================
- * CredentialEngine
- * ================
- * Centralised persistence helper for external provider integration state.
- * Uses the global `database` (better-sqlite3) set up by server/app.js.
+ * Integration Accounts
+ * ====================
+ * Persists external-provider accounts and sync-run history through the global
+ * `database` (better-sqlite3) configured by server/app.js. Tokens are encrypted
+ * when CONF_integrationAccountsSecret is configured.
  *
- * Tables used:
- *   integrations_accounts  — one row per provider account with encrypted-at-rest tokens
- *   integrations_sync_runs — audit log of every sync cycle attempt
- *
- * Encryption note:
- *   Access tokens and refresh tokens are stored AES-256-GCM encrypted.
- *   The encryption key is derived from CONF_credentialEngineSecret in .env.local.
- *   If the secret is not configured the engine falls back to plain text; callers must
- *   configure the secret before using this engine in production. No warning is emitted.
+ * Example: listAccounts() returns enabled accounts with their stored tokens
+ * decrypted, while syncRunStart() and syncRunFinish() record a provider sync.
  */
 
 const crypto = require("crypto");
@@ -26,7 +20,7 @@ const IV_LENGTH = 12; // bytes for GCM
  * Returns null if no secret is configured (plain-text fallback).
  */
 function getEncryptionKey() {
-  const secret = process.env.CONF_credentialEngineSecret;
+  const secret = process.env.CONF_integrationAccountsSecret;
   if (!secret) {
     return null;
   }

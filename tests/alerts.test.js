@@ -18,7 +18,9 @@ jest.mock("../config", () => ({
   CONF_alertsHistorySize:                20,
   CONF_alertsMinHistoryEntries:          10,
   CONF_alertsMaxSignalsPerAlert:         5,
-  CONF_language:                   "de",
+  CONF_alertsSeverityScore:              0.9,
+  CONF_alertsMadToStdDevScaleFactor:     1.4826,
+  CONF_alertsMaxNormalizedDeviation:      6,
   CONF_language:                         "de",
 }));
 
@@ -32,12 +34,12 @@ beforeAll(() => {
   db = createTestDatabase();
   setupGlobals(db);
 
-  const ScenarioEngine = require("../server/libs/ScenarioEngine");
-  global.scenarios = new ScenarioEngine();
+  const ScenarioEngine = require("../server/libs/scenarios/ScenarioEngine");
+  global.scenarioEngine = new ScenarioEngine();
 
-  const AlertsEngine = require("../server/libs/AlertsEngine");
+  const AlertsEngine = require("../server/libs/alerts/AlertsEngine");
   alerts = new AlertsEngine();
-  global.alerts = alerts;
+  global.alertsEngine = alerts;
   app = createTestApp();
 
   const roomResult       = db.prepare("INSERT INTO rooms (name) VALUES (?)").run("Care Room");
@@ -68,7 +70,7 @@ beforeEach(() => {
   db.prepare("DELETE FROM scenarios_actions").run();
   db.prepare("DELETE FROM scenarios_executions").run();
   global.mqttClient.publish.mockClear();
-  global.scenarios.executionCooldowns.clear();
+  global.scenarioEngine.executionCooldowns.clear();
 });
 
 // ─── Helper ────────────────────────────────────────────────────────────────

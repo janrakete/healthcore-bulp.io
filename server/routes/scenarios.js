@@ -895,7 +895,7 @@ router.post("/:scenarioID/execute", async function (request, response) {
     try {
         const scenario = await database.prepare("SELECT * FROM scenarios WHERE scenarioID = ?").get(scenarioID);
         if (scenario) {
-            await global.scenarios.executeScenarioActionsManually(scenarioID);
+            await global.scenarioEngine.executeScenarioActionsManually(scenarioID);
 
             data.status = "ok";
             common.conLog("Server route 'Scenarios': POST Request: execute actions for scenario '" + scenarioID + "'", "gre");

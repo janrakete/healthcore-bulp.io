@@ -25,7 +25,7 @@ const options = {
     },
     security: [{ ApiKeyAuth: [] }],
   },
-  apis: ["./routes/info.js", "./routes/data.js", "./routes/devices.js", "./routes/devices-groups.js", "./routes/scenarios.js", "./routes/alerts.js", "./routes/update.js", "./routes/reports.js"],
+  apis: ["./routes/info.js", "./routes/data.js", "./routes/devices.js", "./routes/devices-groups.js", "./routes/scenarios.js", "./routes/alerts.js", "./routes/update.js", "./routes/reports.js", "./routes/assistant.js"],
 };
 
 const swaggerSpec = swaggerJsdoc(options);

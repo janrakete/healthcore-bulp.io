@@ -1,22 +1,27 @@
 /**
  * =============================================================================================
- * Push Token Engine - Services for managing push notification tokens with Firebase
- * ================================================================================
+ * Push Service - Services for managing push notification tokens with Firebase
+ * ===========================================================================
+ * Initializes Firebase Admin when its service-account key is available and
+ * sends notifications to registered device tokens in batches of up to 500.
+ *
+ * Example: sendAll("Door left open", "Please check the entrance.") sends the
+ * notification to registered tokens and removes tokens Firebase marks invalid.
  */
 
-const appConfig = require("../../config");
+const appConfig = require("../../../config");
 const path      = require("path");
 
 const firebaseAdmin = require("firebase-admin");
 
 const BATCH_SIZE = 500; // Firebase allows sending to max 500 tokens at once
 
-class PushEngine {
+class PushService {
   constructor() {
     this.initialized = false;
-    const keyPath = path.resolve(__dirname, appConfig.CONF_pushFirebaseKeyPath + "push-firebase-admin.json");
+    const keyPath = path.resolve(__dirname, "..", appConfig.CONF_pushFirebaseKeyPath + "push-firebase-admin.json"); // CONF_pushFirebaseKeyPath is relative to server/libs
     if (!require("fs").existsSync(keyPath)) {
-        common.conLog("Push Engine: Firebase key file not found at " + keyPath + ". Sending push notifications will not work.", "red");
+        common.conLog("Push Service: Firebase key file not found at " + keyPath + ". Sending push notifications will not work.", "red");
     }
     else {
         const serviceAccount = require(keyPath);
@@ -39,7 +44,7 @@ class PushEngine {
    */
     async sendAll(pushTitle, pushBody = "") {
         if (this.initialized === true) {
-            common.conLog("Push Engine: Starting to send push notification with title '" + pushTitle + "'", "yel");
+            common.conLog("Push Service: Starting to send push notification with title '" + pushTitle + "'", "yel");
             
             const results = database.prepare("SELECT token FROM push_tokens").all(); // get all registered push tokens
             const tokens  = results.map(result => result.token);
@@ -60,21 +65,21 @@ class PushEngine {
                             tokens: batchTokens
                         };
                         
-                        common.conLog("Push Engine: Trying to send push message in batch " + (batchIndex / batchSize + 1) + ":", "std", false);
+                        common.conLog("Push Service: Trying to send push message in batch " + (batchIndex / batchSize + 1) + ":", "std", false);
                         common.conLog(batchMessage, "std", false);
 
                         const call = await firebaseAdmin.messaging().sendEachForMulticast(batchMessage);
-                        common.conLog("Push Engine: Successfully sent push notification to " + call.successCount + " tokens", "gre");
+                        common.conLog("Push Service: Successfully sent push notification to " + call.successCount + " tokens", "gre");
 
                         let tokenIndex = 0;
                         for (const response of call.responses) {
                             if (response.success === false) { // delete invalid token
-                                common.conLog("Push Engine: Error sending to token:", "red");
+                                common.conLog("Push Service: Error sending to token:", "red");
                                 common.conLog(response.error, "std", false);
 
                                 if (this.permanentInvalidTokenErrors.includes(response.error.errorInfo.code)) {
                                     database.prepare("DELETE FROM push_tokens WHERE rowid IN (SELECT rowid FROM push_tokens WHERE token = ? LIMIT 1)").run(batchTokens[tokenIndex]);
-                                    common.conLog("Push Engine: Removed invalid push token '" + batchTokens[tokenIndex] + "' from database", "std", false);
+                                    common.conLog("Push Service: Removed invalid push token '" + batchTokens[tokenIndex] + "' from database", "std", false);
                                 }
                             }
                             tokenIndex++;
@@ -82,19 +87,19 @@ class PushEngine {
                     }
                 }
                 catch (error) {
-                    common.conLog("Push Engine: Error sending push notification:", "red", false);
+                    common.conLog("Push Service: Error sending push notification:", "red", false);
                     common.conLog(error, "std", false);
                 }
             }
             else {
-                common.conLog("Push Engine: No push tokens registered, skipping push notification", "red");
+                common.conLog("Push Service: No push tokens registered, skipping push notification", "red");
             }
         }
         else 
         {
-            common.conLog("Push Engine: Cannot send push notification, Firebase not initialized", "red");
+            common.conLog("Push Service: Cannot send push notification, Firebase not initialized", "red");
         }
     }
 }
 
-module.exports = PushEngine;
+module.exports = PushService;

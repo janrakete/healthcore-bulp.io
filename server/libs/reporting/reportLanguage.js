@@ -2,8 +2,13 @@
  * =============================================================================================
  * Reporting Language Utilities
  * ============================
+ * Normalizes supported language codes and provides language names and
+ * no-data fallback text for report prompts and results.
+ *
+ * Example: reportLanguageNameGet("de") returns "German", while an unsupported
+ * code is normalized to the configured default language.
  */
-const appConfig = require("../../config");
+const appConfig = require("../../../config");
 
 const reportLanguageNames = {
     en: "English",

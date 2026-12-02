@@ -17,6 +17,8 @@ jest.mock("../config", () => ({
 }));
 
 const request = require("supertest");
+const scenarioTriggers = require("../server/libs/scenarios/scenarioTriggers");
+const scenarioActions = require("../server/libs/scenarios/scenarioActions");
 const { createTestDatabase, setupGlobals, createTestApp, insertTestDevice } = require("./setup");
 
 let app, db;
@@ -28,12 +30,12 @@ beforeAll(() => {
   setupGlobals(db);
 
   // Set up AlertsEngine (needed for notification/push_notification scenario actions)
-  const AlertsEngine = require("../server/libs/AlertsEngine");
-  global.alerts      = new AlertsEngine();
+  const AlertsEngine = require("../server/libs/alerts/AlertsEngine");
+  global.alertsEngine = new AlertsEngine();
 
   // Set up ScenarioEngine
-  const ScenarioEngine = require("../server/libs/ScenarioEngine");
-  global.scenarios     = new ScenarioEngine();
+  const ScenarioEngine = require("../server/libs/scenarios/ScenarioEngine");
+  global.scenarioEngine = new ScenarioEngine();
 
   app = createTestApp();
 });
@@ -306,87 +308,87 @@ describe("ScenarioEngine", () => {
 
   beforeEach(() => {
     global.mqttClient.publish.mockClear();
-    global.scenarios.executionCooldowns.clear();
+    global.scenarioEngine.executionCooldowns.clear();
     db.prepare("DELETE FROM alerts WHERE source = 'scenario'").run(); // clean up scenario alerts between tests
   });
 
   test("compareValues — equals (String)", () => {
-    expect(global.scenarios.compareValues("on", "equals", "on", "String")).toBe(true);
-    expect(global.scenarios.compareValues("on", "equals", "off", "String")).toBe(false);
+    expect(scenarioTriggers.compareValues("on", "equals", "on", "String")).toBe(true);
+    expect(scenarioTriggers.compareValues("on", "equals", "off", "String")).toBe(false);
   });
 
   test("compareValues — equals (Numeric)", () => {
-    expect(global.scenarios.compareValues(100, "equals", "100", "Numeric")).toBe(true);
-    expect(global.scenarios.compareValues(99, "equals", "100", "Numeric")).toBe(false);
+    expect(scenarioTriggers.compareValues(100, "equals", "100", "Numeric")).toBe(true);
+    expect(scenarioTriggers.compareValues(99, "equals", "100", "Numeric")).toBe(false);
   });
 
   test("compareValues — greater (Numeric)", () => {
-    expect(global.scenarios.compareValues(101, "greater", "100", "Numeric")).toBe(true);
-    expect(global.scenarios.compareValues(100, "greater", "100", "Numeric")).toBe(false);
-    expect(global.scenarios.compareValues(99, "greater", "100", "Numeric")).toBe(false);
+    expect(scenarioTriggers.compareValues(101, "greater", "100", "Numeric")).toBe(true);
+    expect(scenarioTriggers.compareValues(100, "greater", "100", "Numeric")).toBe(false);
+    expect(scenarioTriggers.compareValues(99, "greater", "100", "Numeric")).toBe(false);
   });
 
   test("compareValues — less (Numeric)", () => {
-    expect(global.scenarios.compareValues(50, "less", "100", "Numeric")).toBe(true);
-    expect(global.scenarios.compareValues(100, "less", "100", "Numeric")).toBe(false);
+    expect(scenarioTriggers.compareValues(50, "less", "100", "Numeric")).toBe(true);
+    expect(scenarioTriggers.compareValues(100, "less", "100", "Numeric")).toBe(false);
   });
 
   test("compareValues — greater on String returns false", () => {
-    expect(global.scenarios.compareValues("abc", "greater", "abc", "String")).toBe(false);
+    expect(scenarioTriggers.compareValues("abc", "greater", "abc", "String")).toBe(false);
   });
 
   test("compareValues — between (Numeric)", () => {
-    expect(global.scenarios.compareValues(75, "between", [50, 100], "Numeric")).toBe(true);
-    expect(global.scenarios.compareValues(50, "between", [50, 100], "Numeric")).toBe(true);
-    expect(global.scenarios.compareValues(100, "between", [50, 100], "Numeric")).toBe(true);
-    expect(global.scenarios.compareValues(49, "between", [50, 100], "Numeric")).toBe(false);
-    expect(global.scenarios.compareValues(101, "between", [50, 100], "Numeric")).toBe(false);
+    expect(scenarioTriggers.compareValues(75, "between", [50, 100], "Numeric")).toBe(true);
+    expect(scenarioTriggers.compareValues(50, "between", [50, 100], "Numeric")).toBe(true);
+    expect(scenarioTriggers.compareValues(100, "between", [50, 100], "Numeric")).toBe(true);
+    expect(scenarioTriggers.compareValues(49, "between", [50, 100], "Numeric")).toBe(false);
+    expect(scenarioTriggers.compareValues(101, "between", [50, 100], "Numeric")).toBe(false);
   });
 
   test("compareValues — between with JSON string", () => {
-    expect(global.scenarios.compareValues(75, "between", "[50,100]", "Numeric")).toBe(true);
-    expect(global.scenarios.compareValues(49, "between", "[50,100]", "Numeric")).toBe(false);
+    expect(scenarioTriggers.compareValues(75, "between", "[50,100]", "Numeric")).toBe(true);
+    expect(scenarioTriggers.compareValues(49, "between", "[50,100]", "Numeric")).toBe(false);
   });
 
   test("compareValues — between with invalid input returns false", () => {
-    expect(global.scenarios.compareValues(75, "between", "not-json", "Numeric")).toBe(false);
-    expect(global.scenarios.compareValues(75, "between", "[50]", "Numeric")).toBe(false);
-    expect(global.scenarios.compareValues(75, "between", 50, "Numeric")).toBe(false);
+    expect(scenarioTriggers.compareValues(75, "between", "not-json", "Numeric")).toBe(false);
+    expect(scenarioTriggers.compareValues(75, "between", "[50]", "Numeric")).toBe(false);
+    expect(scenarioTriggers.compareValues(75, "between", 50, "Numeric")).toBe(false);
   });
 
   test("compareValues — contains (String)", () => {
-    expect(global.scenarios.compareValues("hello world", "contains", "world", "String")).toBe(true);
-    expect(global.scenarios.compareValues("hello", "contains", "world", "String")).toBe(false);
+    expect(scenarioTriggers.compareValues("hello world", "contains", "world", "String")).toBe(true);
+    expect(scenarioTriggers.compareValues("hello", "contains", "world", "String")).toBe(false);
   });
 
   test("compareValues — contains is case-insensitive", () => {
-    expect(global.scenarios.compareValues("Hello World", "contains", "hello", "String")).toBe(true);
+    expect(scenarioTriggers.compareValues("Hello World", "contains", "hello", "String")).toBe(true);
   });
 
   test("compareValues — unknown operator returns false", () => {
-    expect(global.scenarios.compareValues(1, "unknown", 1, "Numeric")).toBe(false);
+    expect(scenarioTriggers.compareValues(1, "unknown", 1, "Numeric")).toBe(false);
   });
 
   test("convertValue — Numeric", () => {
-    expect(global.scenarios.convertValue("42.5", "Numeric")).toBe(42.5);
-    expect(global.scenarios.convertValue("0", "Numeric")).toBe(0);
+    expect(scenarioTriggers.convertValue("42.5", "Numeric")).toBe(42.5);
+    expect(scenarioTriggers.convertValue("0", "Numeric")).toBe(0);
   });
 
   test("convertValue — Boolean", () => {
-    expect(global.scenarios.convertValue("true", "Boolean")).toBe(true);
-    expect(global.scenarios.convertValue("1", "Boolean")).toBe(true);
-    expect(global.scenarios.convertValue(true, "Boolean")).toBe(true);
-    expect(global.scenarios.convertValue("false", "Boolean")).toBe(false);
-    expect(global.scenarios.convertValue("0", "Boolean")).toBe(false);
+    expect(scenarioTriggers.convertValue("true", "Boolean")).toBe(true);
+    expect(scenarioTriggers.convertValue("1", "Boolean")).toBe(true);
+    expect(scenarioTriggers.convertValue(true, "Boolean")).toBe(true);
+    expect(scenarioTriggers.convertValue("false", "Boolean")).toBe(false);
+    expect(scenarioTriggers.convertValue("0", "Boolean")).toBe(false);
   });
 
   test("convertValue — String (default)", () => {
-    expect(global.scenarios.convertValue(42, "String")).toBe("42");
-    expect(global.scenarios.convertValue(42)).toBe("42");
+    expect(scenarioTriggers.convertValue(42, "String")).toBe("42");
+    expect(scenarioTriggers.convertValue(42)).toBe("42");
   });
 
   test("handleEvent — triggers scenario when value > 50", async () => {
-    await global.scenarios.handleEvent("device_value", {
+    await global.scenarioEngine.handleEvent("device_value", {
       uuid:     "sensor_001",
       bridge:   "bluetooth",
       property: "heartRate",
@@ -426,7 +428,7 @@ describe("ScenarioEngine", () => {
     db.prepare("INSERT INTO scenarios_actions (scenarioID, type, value) VALUES (?, ?, ?)")
       .run(contextScenarioID, "notification", "Context scenario fired");
 
-    await global.scenarios.handleEvent("device_value", {
+    await global.scenarioEngine.handleEvent("device_value", {
       uuid: "sensor_001", bridge: "bluetooth", property: "heartRate", value: "80",
     });
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -445,9 +447,9 @@ describe("ScenarioEngine", () => {
 
   test("handleEvent — does NOT trigger when value ≤ 50", async () => {
     global.mqttClient.publish.mockClear();
-    global.scenarios.executionCooldowns.clear();
+    global.scenarioEngine.executionCooldowns.clear();
 
-    await global.scenarios.handleEvent("device_value", {
+    await global.scenarioEngine.handleEvent("device_value", {
       uuid:     "sensor_001",
       bridge:   "bluetooth",
       property: "heartRate",
@@ -462,15 +464,15 @@ describe("ScenarioEngine", () => {
 
   test("handleEvent — cooldown prevents rapid re-execution", async () => {
     global.mqttClient.publish.mockClear();
-    global.scenarios.executionCooldowns.clear();
+    global.scenarioEngine.executionCooldowns.clear();
 
     // First trigger
-    await global.scenarios.handleEvent("device_value", {
+    await global.scenarioEngine.handleEvent("device_value", {
       uuid: "sensor_001", bridge: "bluetooth", property: "heartRate", value: "80",
     });
 
     // Second trigger immediately
-    await global.scenarios.handleEvent("device_value", {
+    await global.scenarioEngine.handleEvent("device_value", {
       uuid: "sensor_001", bridge: "bluetooth", property: "heartRate", value: "90",
     });
 
@@ -482,10 +484,10 @@ describe("ScenarioEngine", () => {
 
   test("handleEvent — cooldown expires, allows re-execution", async () => {
     global.mqttClient.publish.mockClear();
-    global.scenarios.executionCooldowns.clear();
+    global.scenarioEngine.executionCooldowns.clear();
 
     // First trigger
-    await global.scenarios.handleEvent("device_value", {
+    await global.scenarioEngine.handleEvent("device_value", {
       uuid: "sensor_001", bridge: "bluetooth", property: "heartRate", value: "80",
     });
 
@@ -494,7 +496,7 @@ describe("ScenarioEngine", () => {
     global.mqttClient.publish.mockClear();
 
     // Second trigger after cooldown
-    await global.scenarios.handleEvent("device_value", {
+    await global.scenarioEngine.handleEvent("device_value", {
       uuid: "sensor_001", bridge: "bluetooth", property: "heartRate", value: "90",
     });
 
@@ -507,9 +509,9 @@ describe("ScenarioEngine", () => {
   test("handleEvent — disabled scenario does NOT trigger", async () => {
     db.prepare("UPDATE scenarios SET enabled = 0 WHERE scenarioID = ?").run(scenarioID);
     global.mqttClient.publish.mockClear();
-    global.scenarios.executionCooldowns.clear();
+    global.scenarioEngine.executionCooldowns.clear();
 
-    await global.scenarios.handleEvent("device_value", {
+    await global.scenarioEngine.handleEvent("device_value", {
       uuid: "sensor_001", bridge: "bluetooth", property: "heartRate", value: "80",
     });
 
@@ -522,7 +524,7 @@ describe("ScenarioEngine", () => {
   });
 
   test("getCurrentDeviceValue — returns null when no data", async () => {
-    const val = await global.scenarios.getCurrentDeviceValue(99999, "temp");
+    const val = await scenarioTriggers.getCurrentDeviceValue(99999, "temp");
     expect(val).toBeNull();
   });
 
@@ -534,14 +536,14 @@ describe("ScenarioEngine", () => {
       "INSERT INTO mqtt_devices_values (deviceID, property, value, valueAsNumeric, dateTimeAsNumeric) VALUES (?, ?, ?, ?, ?)"
     ).run(sensor001ID, "heartRate", "80", 80, Date.now());
 
-    const val = await global.scenarios.getCurrentDeviceValue(sensor001ID, "heartRate");
+    const val = await scenarioTriggers.getCurrentDeviceValue(sensor001ID, "heartRate");
     expect(val).toBe(80);
   });
 
   test("Scenario execution logs to scenarios_executions", async () => {
-    global.scenarios.executionCooldowns.clear();
+    global.scenarioEngine.executionCooldowns.clear();
 
-    await global.scenarios.handleEvent("device_value", {
+    await global.scenarioEngine.handleEvent("device_value", {
       uuid: "sensor_001", bridge: "bluetooth", property: "heartRate", value: "80",
     });
 
@@ -557,9 +559,9 @@ describe("ScenarioEngine", () => {
       "INSERT INTO scenarios_actions (scenarioID, type, value, delay) VALUES (?, ?, ?, ?)"
     ).run(scenarioID, "notification", "Engine Test Notification", 0);
 
-    global.scenarios.executionCooldowns.clear();
+    global.scenarioEngine.executionCooldowns.clear();
 
-    await global.scenarios.handleEvent("device_value", {
+    await global.scenarioEngine.handleEvent("device_value", {
       uuid: "sensor_001", bridge: "bluetooth", property: "heartRate", value: "80",
     });
 
@@ -572,7 +574,7 @@ describe("ScenarioEngine", () => {
   test("pause action type does not publish MQTT", async () => {
     global.mqttClient.publish.mockClear();
 
-    await global.scenarios.executeAction({ type: "pause", value: "2" }, { name: "Pause Scenario" });
+    await scenarioActions.executeAction({ type: "pause", value: "2" }, { name: "Pause Scenario" }, null);
 
     const setCalls = global.mqttClient.publish.mock.calls.filter((c) => c[0] === "zigbee/devices/values/set");
     expect(setCalls.length).toBe(0);
@@ -587,7 +589,7 @@ describe("ScenarioEngine", () => {
 
     const timeoutSpy = jest.spyOn(global, "setTimeout").mockImplementation(() => 0);
 
-    global.scenarios.scheduleScenarioActions(actions, { scenarioID: 999, name: "Pause Timeline" });
+    scenarioActions.scheduleScenarioActions(actions, { scenarioID: 999, name: "Pause Timeline" }, null);
 
     const timeoutDelays = timeoutSpy.mock.calls.map((c) => c[1]);
     expect(timeoutDelays).toEqual([0, 0, 2000]);
@@ -624,7 +626,7 @@ describe("Multi-Trigger Scenarios", () => {
 
   beforeEach(() => {
     global.mqttClient.publish.mockClear();
-    global.scenarios.executionCooldowns.clear();
+    global.scenarioEngine.executionCooldowns.clear();
   });
 
   test("Multi-trigger: all conditions met → triggers", async () => {
@@ -633,7 +635,7 @@ describe("Multi-Trigger Scenarios", () => {
       "INSERT INTO mqtt_devices_values (deviceID, property, value, valueAsNumeric, dateTimeAsNumeric) VALUES (?, ?, ?, ?, ?)"
     ).run(sensor001ID, "motion", "yes", 0, Date.now());
 
-    await global.scenarios.handleEvent("device_value", {
+    await global.scenarioEngine.handleEvent("device_value", {
       uuid: "sensor_001", bridge: "bluetooth", property: "heartRate", value: "80",
     });
 
@@ -655,7 +657,7 @@ describe("Multi-Trigger Scenarios", () => {
       "INSERT INTO mqtt_devices_values (deviceID, property, value, valueAsNumeric, dateTimeAsNumeric) VALUES (?, ?, ?, ?, ?)"
     ).run(sensor001ID, "motion", "no", 0, Date.now());
 
-    await global.scenarios.handleEvent("device_value", {
+    await global.scenarioEngine.handleEvent("device_value", {
       uuid: "sensor_001", bridge: "bluetooth", property: "heartRate", value: "80",
     });
 
@@ -708,11 +710,11 @@ describe("Alert Trigger Scenarios", () => {
 
   beforeEach(() => {
     global.mqttClient.publish.mockClear();
-    global.scenarios.executionCooldowns.clear();
+    global.scenarioEngine.executionCooldowns.clear();
   });
 
   test("alert_opened trigger executes matching scenario", async () => {
-    await global.scenarios.handleEvent("alert_opened", {
+    await global.scenarioEngine.handleEvent("alert_opened", {
       alertID:   1,
       ruleID:    careRuleID,
       alertType: "SumBelowThreshold",
@@ -729,9 +731,9 @@ describe("Alert Trigger Scenarios", () => {
   });
 
   test("alert_opened trigger respects scenario individual and room context", async () => {
-    global.scenarios.executionCooldowns.clear();
+    global.scenarioEngine.executionCooldowns.clear();
 
-    await global.scenarios.handleEvent("alert_opened", {
+    await global.scenarioEngine.handleEvent("alert_opened", {
       alertID:      2,
       ruleID:       careRuleID,
       alertType:    "SumBelowThreshold",
@@ -761,10 +763,10 @@ describe("Alert Trigger Scenarios", () => {
       "INSERT INTO scenarios_actions (scenarioID, type, value, delay) VALUES (?, ?, ?, ?)"
     ).run(deviceScenarioID, "notification", "Device-specific hydration alert", 0);
 
-    global.scenarios.executionCooldowns.clear();
+    global.scenarioEngine.executionCooldowns.clear();
 
     // Matching device — should trigger
-    await global.scenarios.handleEvent("alert_opened", {
+    await global.scenarioEngine.handleEvent("alert_opened", {
       alertID:      10,
       ruleID:       careRuleID,
       alertType:    "SumBelowThreshold",
@@ -779,10 +781,10 @@ describe("Alert Trigger Scenarios", () => {
     const alertsMatch = db.prepare("SELECT * FROM alerts WHERE title = ? AND source = 'scenario'").all("Device-specific hydration alert");
     expect(alertsMatch.length).toBe(1);
 
-    global.scenarios.executionCooldowns.clear();
+    global.scenarioEngine.executionCooldowns.clear();
 
     // Non-matching device — should NOT trigger
-    await global.scenarios.handleEvent("alert_opened", {
+    await global.scenarioEngine.handleEvent("alert_opened", {
       alertID:      11,
       ruleID:       careRuleID,
       alertType:    "SumBelowThreshold",
@@ -805,7 +807,7 @@ describe("Event-Based Triggers", () => {
 
   beforeEach(() => {
     global.mqttClient.publish.mockClear();
-    global.scenarios.executionCooldowns.clear();
+    global.scenarioEngine.executionCooldowns.clear();
   });
 
   test("device_disconnected trigger fires on disconnect event", async () => {
@@ -822,7 +824,7 @@ describe("Event-Based Triggers", () => {
       "INSERT INTO scenarios_actions (scenarioID, type, deviceID, property, value, valueType, delay) VALUES (?, ?, ?, ?, ?, ?, ?)"
     ).run(sid, "set_device_value", light001ID, "state", "on", "String", 0);
 
-    await global.scenarios.handleEvent("device_disconnected", {
+    await global.scenarioEngine.handleEvent("device_disconnected", {
       uuid: "sensor_001", bridge: "bluetooth",
     });
 
@@ -849,7 +851,7 @@ describe("Event-Based Triggers", () => {
       "INSERT INTO scenarios_actions (scenarioID, type, deviceID, property, value, valueType, delay) VALUES (?, ?, ?, ?, ?, ?, ?)"
     ).run(sid, "set_device_value", light001ID, "state", "off", "String", 0);
 
-    await global.scenarios.handleEvent("device_connected", {
+    await global.scenarioEngine.handleEvent("device_connected", {
       uuid: "sensor_001", bridge: "bluetooth",
     });
 
@@ -879,7 +881,7 @@ describe("Event-Based Triggers", () => {
       "INSERT INTO scenarios_actions (scenarioID, type, value) VALUES (?, ?, ?)"
     ).run(sid, "notification", "Battery is low!");
 
-    await global.scenarios.handleEvent("battery_low", {
+    await global.scenarioEngine.handleEvent("battery_low", {
       uuid: "sensor_001", bridge: "bluetooth", property: "battery", value: "15",
     });
 
@@ -906,7 +908,7 @@ describe("Event-Based Triggers", () => {
       "INSERT INTO scenarios_actions (scenarioID, type, value) VALUES (?, ?, ?)"
     ).run(sid, "notification", "Should not appear");
 
-    await global.scenarios.handleEvent("battery_low", {
+    await global.scenarioEngine.handleEvent("battery_low", {
       uuid: "sensor_001", bridge: "bluetooth", property: "battery", value: "50",
     });
 
@@ -933,16 +935,16 @@ describe("Event-Based Triggers", () => {
       "INSERT INTO scenarios_actions (scenarioID, type, value, property) VALUES (?, ?, ?, ?)"
     ).run(sid, "push_notification", "Alert!", "Heart rate too high");
 
-    // Mock pushEngine
-    const mockPushEngine = { sendAll: jest.fn() };
-    global.scenarios.pushEngine = mockPushEngine;
+    // Mock pushService
+    const mockPushService = { sendAll: jest.fn() };
+    global.scenarioEngine.pushService = mockPushService;
 
-    await global.scenarios.handleEvent("device_value", {
+    await global.scenarioEngine.handleEvent("device_value", {
       uuid: "sensor_001", bridge: "bluetooth", property: "heartRate", value: "80",
     });
 
     await new Promise((r) => setTimeout(r, 100));
-    expect(mockPushEngine.sendAll).toHaveBeenCalledWith("Alert!", "Heart rate too high");
+    expect(mockPushService.sendAll).toHaveBeenCalledWith("Alert!", "Heart rate too high");
 
     // A push_notification should also create a scenario alert in the database
     const alert = db.prepare("SELECT * FROM alerts WHERE scenarioID = ? AND source = 'scenario'").get(sid);
@@ -950,7 +952,7 @@ describe("Event-Based Triggers", () => {
     expect(alert.title).toBe("Alert!");
     expect(alert.summary).toBe("Heart rate too high");
 
-    global.scenarios.pushEngine = null;
+    global.scenarioEngine.pushService = null;
     db.prepare("DELETE FROM alerts WHERE scenarioID = ?").run(sid);
     db.prepare("DELETE FROM scenarios WHERE scenarioID = ?").run(sid);
     db.prepare("DELETE FROM scenarios_triggers WHERE scenarioID = ?").run(sid);
@@ -971,9 +973,9 @@ describe("Event-Based Triggers", () => {
       "INSERT INTO scenarios_actions (scenarioID, type, deviceID, property, value, valueType) VALUES (?, ?, ?, ?, ?, ?)"
     ).run(sid, "set_device_value", light001ID, "state", "on", "String");
 
-    global.scenarios.executionCooldowns.clear();
+    global.scenarioEngine.executionCooldowns.clear();
 
-    await global.scenarios.handleTimeEvent("08:00");
+    await global.scenarioEngine.handleTimeEvent("08:00");
     await new Promise((r) => setTimeout(r, 100));
 
     const exec = db.prepare("SELECT * FROM scenarios_executions WHERE scenarioID = ? ORDER BY executionID DESC LIMIT 1").get(sid);
@@ -1000,9 +1002,9 @@ describe("Event-Based Triggers", () => {
       "INSERT INTO scenarios_actions (scenarioID, type, deviceID, property, value, valueType) VALUES (?, ?, ?, ?, ?, ?)"
     ).run(sid, "set_device_value", light001ID, "state", "on", "String");
 
-    global.scenarios.executionCooldowns.clear();
+    global.scenarioEngine.executionCooldowns.clear();
 
-    await global.scenarios.handleTimeEvent("09:00");
+    await global.scenarioEngine.handleTimeEvent("09:00");
     await new Promise((r) => setTimeout(r, 100));
 
     const exec = db.prepare("SELECT * FROM scenarios_executions WHERE scenarioID = ?").get(sid);

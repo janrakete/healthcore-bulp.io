@@ -3,10 +3,10 @@
  * Routes for Alerts
  * =============================================================================================
  */
-const appConfig         = require("../../config");
-const router            = require("express").Router();
-const AlertsEngine      = require("../libs/AlertsEngine");
-const SQLQueryBuilders  = require("./_sqlQueryBuilders");
+const appConfig             = require("../../config");
+const router                = require("express").Router();
+const alertScenarioEvents   = require("../libs/alerts/alertScenarioEvents");
+const SQLQueryBuilders      = require("./_sqlQueryBuilders");
 
 const STATUSES_ALLOWED = ["open", "acknowledged", "resolved", "critical"];
 
@@ -423,10 +423,10 @@ router.patch("/:alertID", async function (request, response) {
                 if (previousStatus !== nextStatus) {
                     if (nextStatus === "resolved") { // trigger special event for resolved status to allow scenario engine to react specifically on resolution
                         common.conLog("Server route 'Alerts': Alert resolved, triggering scenario event", "gre");
-                        AlertsEngine.triggerScenarioEvent("alert_resolved", updatedAlert);
+                        alertScenarioEvents.triggerScenarioEvent("alert_resolved", updatedAlert);
                     }
                     else { // trigger a general event for any status update to allow scenario engine to react on status changes (e.g. acknowledged or critical)
-                        AlertsEngine.triggerScenarioEvent("alert_updated", updatedAlert);
+                        alertScenarioEvents.triggerScenarioEvent("alert_updated", updatedAlert);
                     }
                 }
 

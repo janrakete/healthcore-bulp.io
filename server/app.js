@@ -31,9 +31,9 @@ database.pragma("foreign_keys = ON");
 /**
  * Database migration, if needed
  */
-const databaseMigrationEngine = require("./libs/DatabaseMigrationEngine");
+const databaseMigrations = require("./libs/database/databaseMigrations");
 database.pragma("foreign_keys = OFF"); // migrations may rebuild tables referenced by existing foreign keys
-databaseMigrationEngine.runMigrations();
+databaseMigrations.runMigrations();
 database.pragma("foreign_keys = ON");
 
 /**
@@ -110,6 +110,9 @@ async function startServer() {
 
   const routesReports = require("./routes/reports"); // import routes for reporting
   app.use("/reports", apiKeyAuth, routesReports);
+
+  const routesAssistant = require("./routes/assistant"); // assistant route
+  app.use("/assistant", apiKeyAuth, routesAssistant);
 
   const routesUpdate = require("./routes/update"); // import routes for updates
   app.use("/update", apiKeyAuth, routesUpdate);
@@ -203,8 +206,8 @@ async function startServer() {
   /**
    * Scenario Engine
    */
-  const ScenarioEngine = require("./libs/ScenarioEngine");
-  global.scenarios     = new ScenarioEngine();
+  const ScenarioEngine   = require("./libs/scenarios/ScenarioEngine");
+  global.scenarioEngine  = new ScenarioEngine();
 
   /**
    * Time-based scenario scheduler (fires once per minute via node-cron)
@@ -215,7 +218,7 @@ async function startServer() {
     const hours   = String(now.getHours()).padStart(2, "0");
     const minutes = String(now.getMinutes()).padStart(2, "0");
     try {
-      await scenarios.handleTimeEvent(hours + ":" + minutes);
+      await scenarioEngine.handleTimeEvent(hours + ":" + minutes);
     }
     catch (error) {
       common.conLog("Scenarios: Error in time-based scheduler: " + error.message, "red");
@@ -228,7 +231,7 @@ async function startServer() {
    */
   cron.schedule("* * * * *", function () { // runs every minute to evaluate inactivity rules
     try {
-      global.alerts.inactivityRulesEvaluate();
+      global.alertsEngine.inactivityRulesEvaluate();
     }
     catch (error) {
       common.conLog("Alerts: Error in inactivity scheduler: " + error.message, "red");
@@ -236,51 +239,63 @@ async function startServer() {
   });
 
   /**
-   * Reporting engine and reporting service
+   * LLM engine and report service
    */
-  const ReportingEngine   = require("./libs/ReportingEngine");
-  const ReportingService  = require("./libs/ReportingEngineService");
-  const reportingEngine   = new ReportingEngine();
-  global.reportingService = new ReportingService(reportingEngine);
+  const LlmEngine       = require("./libs/llm/LlmEngine");
+  const ReportService   = require("./libs/reporting/ReportService");
+  const llmEngine       = new LlmEngine();
+  global.reportService  = new ReportService(llmEngine);
 
-  if (appConfig.CONF_reportingEnabled === true) {
+  if (appConfig.CONF_reportingEnabled === true || appConfig.CONF_assistantEnabled === true) { // Initialize LLM engine if either reporting or assistant is enabled
     try {
-      await reportingEngine.initialize(appConfig.CONF_reportingEngineModel);
-      common.conLog("Reporting: Engine ready", "gre");
+      await llmEngine.initialize(appConfig.CONF_llmEngineModel);
+      common.conLog("LLM Engine: Ready", "gre");
     }
     catch (error) {
-      common.conLog("Reporting: Engine initialization failed: " + error.message, "red");
+      common.conLog("LLM Engine: Initialization failed: " + error.message, "red");
     }
+  }
 
-    cron.schedule(appConfig.CONF_reportingCron, async () => {
+  if (appConfig.CONF_reportingEnabled === true) {
+    cron.schedule(appConfig.CONF_reportingCron, async () => { // runs according to the reporting cron schedule
       try {
-        await reportingService.generateAndStoreReports();
+        await global.reportService.generateAndStoreReports();
       }
       catch (error) {
         common.conLog("Reporting: Generation failed: " + error.message, "red");
       }
     });
     common.conLog("Reporting: Cron scheduled with '" + appConfig.CONF_reportingCron + "'", "yel");
+  }  
+
+  /**
+   * Assistant service initialization
+   */  
+  global.assistantService = null;
+  if (appConfig.CONF_assistantEnabled === true && llmEngine.model != null) { // Initialize assistant if enabled and LLM engine is ready
+    const assistantServiceCreate  = require("./assistant/assistantServiceCreate");
+    global.assistantService       = assistantServiceCreate(llmEngine);
+    common.conLog("Assistant: Agents ready", "gre");
   }
 
   /**
    * Alerts Engine
    */
-  const AlertsEngine = require("./libs/AlertsEngine");
-  global.alerts      = new AlertsEngine();
+  const AlertsEngine  = require("./libs/alerts/AlertsEngine");
+  global.alertsEngine = new AlertsEngine();
 
   /*
-   * Credential Engine
+   * Integration accounts
    */
-  const credentialEngine  = require("./libs/CredentialEngine");
-  global.credentialEngine = credentialEngine;
+  const integrationAccounts  = require("./libs/integrations/integrationAccounts");
+  global.integrationAccounts = integrationAccounts;
 
   /**
    * Push notifications
    */
-  const PushEngine      = require("./libs/PushEngine");
-  const pushEngine      = new PushEngine();
-  scenarios.pushEngine  = pushEngine; // make push engine available in scenarios
+  const PushService     = require("./libs/push/PushService");
+  const pushService     = new PushService();
+  scenarioEngine.pushService = pushService; // make push service available in scenarios
   
   /**
    * Loading settings from database
@@ -300,12 +315,12 @@ async function startServer() {
   }
 
   /**
-   * Plexus Engine (WebSocket connection to Plexus)
+   * Plexus client (WebSocket connection to Plexus)
    */
-  const PlexusEngine = require("./libs/PlexusEngine");
-  global.plexusEngine = new PlexusEngine();
-  if (global.plexusEngine.active === true) {
-    global.plexusEngine.connect();
+  const PlexusClient  = require("./libs/plexus/PlexusClient");
+  global.plexusClient = new PlexusClient();
+  if (global.plexusClient.active === true) {
+    global.plexusClient.connect();
   }
 
   /**

@@ -169,14 +169,14 @@ async function mqttDevicesValuesGet(data) {
          * then Y" automations) are evaluated per property right below; the Alerts Engine
          * (built-in threshold/anomaly/inactivity detection) is evaluated once for the whole
          * payload afterwards. A scenario action can itself create an alert, but AlertsEngine
-         * won't forward that back to Scenarios (see AlertsEngine.triggerScenarioEvent) - this
+         * won't forward that back to Scenarios (see alertScenarioEvents.triggerScenarioEvent) - this
          * avoids an infinite alert <-> scenario loop.
          */
         if (data.values !== undefined) {
           Object.keys(data.values).forEach((property) => {
             const valueData = data.values[property];
 
-            scenarios.handleEvent("device_value", {
+            scenarioEngine.handleEvent("device_value", {
               uuid:      data.uuid,
               bridge:    data.bridge,
               property:  property,
@@ -185,7 +185,7 @@ async function mqttDevicesValuesGet(data) {
             });
 
             if (property === "battery") { // if battery level is fetched, trigger battery_low event for scenarios if value is below threshold
-              scenarios.handleEvent("battery_low", {
+              scenarioEngine.handleEvent("battery_low", {
                 uuid:     data.uuid,
                 bridge:   data.bridge,
                 property: "battery",
@@ -194,7 +194,7 @@ async function mqttDevicesValuesGet(data) {
             }
           });
 
-          await global.alerts.deviceValuesHandle(data); // handle alerts based on device values
+          await global.alertsEngine.deviceValuesHandle(data); // handle alerts based on device values
         }
       }
       else {
@@ -339,12 +339,12 @@ async function mqttDevicesStatus(data) {
           message.bridge  = data.bridge;
           common.conLog("Server: Device " + data.uuid + " status: " + data.status, "yel");
 
-          scenarios.handleEvent(type, {
+          scenarioEngine.handleEvent(type, {
             uuid:   data.uuid,
             bridge: data.bridge
           });
 
-          global.alerts.deviceStatusHandle(data); // handle alerts based on device status
+          global.alertsEngine.deviceStatusHandle(data); // handle alerts based on device status
         }
         else {
           common.conLog("Server: Device with UUID " + data.uuid + " is not registered", "red");
@@ -382,7 +382,7 @@ async function mqttDevicesStatus(data) {
  * @param {*} data - Alert data from the device bridge
  */
 async function mqttDevicesAlert(data) {
-  global.alerts.deviceBridgeAlertHandle(data);
+  global.alertsEngine.deviceBridgeAlertHandle(data);
 }
 
 /**
@@ -415,7 +415,7 @@ async function mqttIntegrationsAccountsList(data) {
     return;
   }
   try {
-    const accounts = credentialEngine.listAccounts();
+    const accounts = integrationAccounts.listAccounts();
     integrationRespond(data, "accounts/list", { status: "ok", accounts });
   }
   catch (error) {
@@ -441,7 +441,7 @@ async function mqttIntegrationsAccountsTokensSet(data) {
   }
 
   try {
-    credentialEngine.setToken(data.accountID, data.accessToken, data.expiresAt || null);
+    integrationAccounts.setToken(data.accountID, data.accessToken, data.expiresAt || null);
     integrationRespond(data, "accounts/tokens/set", { status: "ok", accountID: data.accountID });
   }
   catch (error) {
@@ -467,7 +467,7 @@ async function mqttIntegrationsSyncRunStart(data) {
   }
 
   try {
-    const syncRunID = credentialEngine.syncRunStart(data.accountID);
+    const syncRunID = integrationAccounts.syncRunStart(data.accountID);
     integrationRespond(data, "syncrun/start", { status: "ok", accountID: data.accountID, syncRunID });
   }
   catch (error) {
@@ -493,7 +493,7 @@ async function mqttIntegrationsSyncRunFinish(data) {
   }
 
   try {
-    credentialEngine.syncRunFinish(data.syncRunID, data.error || null);
+    integrationAccounts.syncRunFinish(data.syncRunID, data.error || null);
     integrationRespond(data, "syncrun/finish", { status: "ok", syncRunID: data.syncRunID });
   }
   catch (error) {

@@ -1,7 +1,12 @@
 /**
  * =============================================================================================
- * DatabaseMigrationEngine
- * =======================
+ * Database Migrations
+ * ===================
+ * Loads migration modules from server/_migrations, applies unapplied migrations
+ * in transactions, and records successful IDs in update_history.
+ *
+ * Example: after a migration with ID "add-index" succeeds, that ID is recorded
+ * so a later run skips the same migration.
  */
 
 const fs        = require("fs");
@@ -42,7 +47,7 @@ function loadMigrations(migrationsDir) {
  * Applies pending migrations in a transaction and stores progress in update_history.
  */
 function runMigrations() {
-    const migrationsDir = path.resolve(__dirname, "../_migrations");
+    const migrationsDir = path.resolve(__dirname, "../../_migrations");
     
 
     const appliedRows   = database.prepare("SELECT migrationID FROM update_history WHERE type = 'database'").all(); // get list of applied migrations

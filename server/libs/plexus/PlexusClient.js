@@ -1,18 +1,23 @@
 /**
  * =============================================================================================
- * Plexus Engine
+ * Plexus Client
  * =============
+ * Manages the authenticated WebSocket connection to the configured Plexus
+ * service, including heartbeats, reconnects, and supported remote requests.
+ *
+ * Example: connect() authenticates with the configured identifier and API key;
+ * after authentication, the engine can handle incoming call requests.
  */
 
-const appConfig = require("../../config");
-const common    = require("../../common");
+const appConfig = require("../../../config");
+const common    = require("../../../common");
 
 const bcrypt    = require("bcrypt");
 const jwt       = require("jsonwebtoken");
 
 const websocketClient = require("websocket").client;    
 
-class PlexusEngine {
+class PlexusClient {
     constructor() {
         this.active           = (appConfig.CONF_plexusIdentifier !== undefined && appConfig.CONF_plexusIdentifier !== "") ? true : false;
         this.webserviceClient = null;
@@ -32,10 +37,10 @@ class PlexusEngine {
     connect() {
         if (this.active === true) {
             if (this.connected) {
-                common.conLog("Plexus Engine: Already connected to the server.", "yel");
+                common.conLog("Plexus Client: Already connected to the server.", "yel");
             }
             else {
-                common.conLog("Plexus Engine: Connecting to the server ...", "yel");
+                common.conLog("Plexus Client: Connecting to the server ...", "yel");
 
                 let serverPlexusURL    = appConfig.CONF_plexusURL;
                 const plexusPort       = appConfig.CONF_plexusPort;
@@ -50,12 +55,12 @@ class PlexusEngine {
                 this.webserviceClient = new websocketClient();
 
                 this.webserviceClient.on("connect", (connection) => {
-                    common.conLog("Plexus Engine: Connected to the server " + serverPlexusURL, "gre");
+                    common.conLog("Plexus Client: Connected to the server " + serverPlexusURL, "gre");
                     this.connection       = connection;
                     this.connected        = true;
                     this.reconnectAttempt = 0; // reset reconnection backoff on successful connect
 
-                    common.conLog("Plexus Engine: Trying authorization ...", "yel");
+                    common.conLog("Plexus Client: Trying authorization ...", "yel");
 
                     const payload       = {};
                     payload.type        = "authenticate";
@@ -95,7 +100,7 @@ class PlexusEngine {
                              */
                             else if (payload.type === "authenticate") {
                                 if (payload.status === "ok") {
-                                    common.conLog("Plexus Engine: Authorization successful.", "gre");
+                                    common.conLog("Plexus Client: Authorization successful.", "gre");
                                     this.authenticated  = true;
                                     this.clientID       = payload.clientID; 
 
@@ -119,20 +124,20 @@ class PlexusEngine {
                                             
                                             connection.sendUTF(JSON.stringify({ type: "ping" }));
                                             this.heartbeatTimeout = setTimeout(() => {
-                                                common.conLog("Plexus Engine: Heartbeat timed out.", "red");
+                                                common.conLog("Plexus Client: Heartbeat timed out.", "red");
                                                 this.handleConnectionLoss(connection);
                                                 connection.close();
                                             }, appConfig.CONF_plexusHeartbeatTimeoutSeconds * 1000);
                                         }
                                         catch (error) {
-                                            common.conLog("Plexus Engine: Heartbeat failed:", "red");
+                                            common.conLog("Plexus Client: Heartbeat failed:", "red");
                                             common.conLog(error, "std", false); // log raw error object so AggregateError.errors details are not lost
                                             this.handleConnectionLoss(connection);
                                         }
                                     }, appConfig.CONF_plexusHeartbeatIntervalSeconds * 1000);
                                 }
                                 else {
-                                    common.conLog("Plexus Engine: Authorization failed (" + payload.error + ")", "red");
+                                    common.conLog("Plexus Client: Authorization failed (" + payload.error + ")", "red");
                                     this.authenticated = false;
                                 }
                             }
@@ -168,7 +173,7 @@ class PlexusEngine {
                                                     else { // If token is ok, handle API call internally
                                                         if (payloadCall !== "") {
                                                             if (payloadMethod !== "") {
-                                                                common.conLog("Plexus Engine: Received API call: " + payloadCall + " (method: " + payloadMethod + "), trying to call internally ...", "yel");
+                                                                common.conLog("Plexus Client: Received API call: " + payloadCall + " (method: " + payloadMethod + "), trying to call internally ...", "yel");
 
                                                                 let serverURL    = appConfig.CONF_baseURL;
                                                                 const portServer = appConfig.CONF_portServer;
@@ -247,7 +252,7 @@ class PlexusEngine {
                                             const payloadUUID       = String(payload.uuid ?? "").trim();
 
                                             if (payloadUsername !== "" && payloadPassword !== "") {
-                                                common.conLog("Plexus Engine: Received login request for username: " + payloadUsername, "yel");
+                                                common.conLog("Plexus Client: Received login request for username: " + payloadUsername, "yel");
 
                                                 try {
                                                     const result = database.prepare("SELECT * FROM users WHERE username = ? LIMIT 1").all(payloadUsername);
@@ -322,26 +327,26 @@ class PlexusEngine {
                                     }
                                 }
                                 else {
-                                    common.conLog("Plexus Engine: Received message without authentication.", "red");
+                                    common.conLog("Plexus Client: Received message without authentication.", "red");
                                 }
                             }
                         }
                     });
 
                     connection.on("error", (error) => {
-                        common.conLog("Plexus Engine: Connection error:", "red");
+                        common.conLog("Plexus Client: Connection error:", "red");
                         common.conLog(error, "std", false); // log raw error object so AggregateError.errors details are not lost
                         this.handleConnectionLoss(connection);
                     });
 
                     connection.on("close", () => {
-                        common.conLog("Plexus Engine: Connection closed.", "yel");
+                        common.conLog("Plexus Client: Connection closed.", "yel");
                         this.handleConnectionLoss(connection);
                     });
                 });
 
                 this.webserviceClient.on("connectFailed", (error) => {
-                    common.conLog("Plexus Engine: Connection failed:", "red");
+                    common.conLog("Plexus Client: Connection failed:", "red");
                     common.conLog(error, "std", false); // log raw error object so AggregateError.errors details are not lost
                     this.handleConnectionLoss();
                 });
@@ -350,7 +355,7 @@ class PlexusEngine {
             }
         }
         else {
-            common.conLog("Plexus Engine: Not active (identifier not set in .env.local).", "yel");
+            common.conLog("Plexus Client: Not active (identifier not set in .env.local).", "yel");
         }
     }
 
@@ -384,7 +389,7 @@ class PlexusEngine {
         this.reconnectAttempt++;
         const jitter = Math.random() * 1000; // Add some jitter to avoid thundering herd problem
         const delay  = Math.min(appConfig.CONF_plexusReconnectDelaySecondsBase * 1000 * Math.pow(2, this.reconnectAttempt - 1), appConfig.CONF_plexusReconnectDelaySecondsMax * 1000) + jitter;
-        common.conLog("Plexus Engine: Reconnecting in " + (delay / 1000).toFixed(2) + "s (attempt " + this.reconnectAttempt + ") ...", "yel");
+        common.conLog("Plexus Client: Reconnecting in " + (delay / 1000).toFixed(2) + "s (attempt " + this.reconnectAttempt + ") ...", "yel");
 
         this.reconnectTimer = setTimeout(() => {
             this.reconnectTimer = null;
@@ -393,6 +398,6 @@ class PlexusEngine {
     }
 }
 
-module.exports = PlexusEngine;
+module.exports = PlexusClient;
 
 

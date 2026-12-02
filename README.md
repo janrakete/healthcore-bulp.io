@@ -91,10 +91,10 @@ If your sensor is already supported, you can skip this step.
 
 ### 5. Download an LLM and configure it
 1. Download a GGUF instruct model (filename should contain `Instruct`).
-2. Put the model file in `server/libs/ReportingEngine-models/`.
+2. Put the model file in `server/libs/llm/models/`.
 3. Add model name to `.env.local`:
 ```dotenv
-CONF_reportingEngineModel=YourModelName-Instruct.gguf
+CONF_llmEngineModel=YourModelName-Instruct.gguf
 ```
 
 ### 6. Start Healthcore services
@@ -173,7 +173,8 @@ Healthcore keeps three independent concepts separate:
 ├── server/                # Server
 │   ├── routes/            # Routes for communication Interface via SSE ↔ Server ↔ Interface via API 
 │   ├── middleware/        # Middleware features 
-│   └── libs/              # Additionally libraries
+│   ├── assistant/         # Assistant framework 
+│   └── libs/              # Engines and services, grouped by area
 ├── bridge-bluetooth/      # Bluetooth ↔ MQTT bridge
 │   └── converters/        # Common and own converters
 ├── bridge-zigbee/         # ZigBee ↔ MQTT bridge
@@ -551,7 +552,7 @@ The device's "Device ID" must match the "Account ID" stored in the `integrations
 
 To encrypt the tokens stored in the database:
 
-1. Define a secret key in `.env.local` using the variable `CONF_credentialEngineSecret`
+1. Define a secret key in `.env.local` using the variable `CONF_integrationAccountsSecret`
 
 2. Encrypt the tokens using **AES-256-GCM** and the configured secret key.
 
@@ -560,13 +561,36 @@ To encrypt the tokens stored in the database:
 ## 🤖 Using an LLM for reports
 To generate reports for each person and the rooms they live in using a local LLM, download a free GGUF model (for example from https://huggingface.co/mradermacher/models?search=instruct). Make sure the filename contains **`Instruct`**, as these models are optimized for instruction-following tasks.
 
-Copy the downloaded model into the `/libs/ReportingEngine-models` directory.
+Copy the downloaded model into the `server/libs/llm/models` directory.
 
-Then update the `.env.local` file and set the `CONF_reportingEngineModel` variable to the name of the downloaded model file (i.e. "HARC-Qwen2.5-7B-Instruct.Q4_K_M.gguf").
+Then update the `.env.local` file and set the `CONF_llmEngineModel` variable to the name of the downloaded model file (i.e. "HARC-Qwen2.5-7B-Instruct.Q4_K_M.gguf").
 
 You can now generate and access reports through the following API endpoints:
 * `/reports/generate`
 * `/reports`
+
+### Internal agent foundation
+There is a lightweight, internal foundation for registering AI agents and the tools they may call. An agent declares its required permissions and tool IDs. Enable the assistant (the API feature that runs these agents) by setting `CONF_assistantEnabled=true` in `.env.local` and configure `CONF_llmEngineModel` with a local GGUF model (see above). The assistant requires `CONF_apiKey` to be set. The API key grants server-wide access; user-specific authorization is not implemented, so this endpoint is intended for trusted clients only.
+
+You can use the authenticated `POST /assistant/chat` endpoint to call an agent:
+
+```json
+{
+  "agentID": "alert-explainer",
+  "input": {
+    "alertID": 42,
+    "question": "Why was this alert created?"
+  }
+}
+```
+
+Responses include the generated answer and the source facts. Alert and individual IDs must be positive JSON integers, not strings. Please review the facts rather than relying solely on model output. The built-in agents currently cannot modify alerts, devices, scenarios, or stored reports.
+
+Assistant route errors return HTTP 400 with `{ "status": "error", "error": "..." }`. Authentication errors are handled separately.
+
+For an overview of how the assistant files work together, see [server/assistant/README.md](server/assistant/README.md).
+
+To add an agent, implement it under `server/assistant/agents/` and register its definition in `server/assistant/assistantServiceCreate.js`. Declare its tools and all required permissions, including those needed by the tools, and provide `normalizeInput(input)`, returning `{ input: normalizedInput }` or `{ error: message }`.
 
 ## 🔎 Testing
 You can test Healthcore in two different ways: automated tests and manual tests.

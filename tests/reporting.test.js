@@ -19,7 +19,7 @@ jest.mock("../config", () => ({
   CONF_alertsMinHistoryEntries:          10,
   CONF_alertsMaxSignalsPerAlert:         5,
   CONF_language:                         "de",
-  CONF_reportingEngineModel:             "",
+  CONF_llmEngineModel:                   "",
   CONF_reportingEnabled:                 false,
   CONF_reportingCron:                    "5 0 * * *",
   CONF_language:                "de",
@@ -27,8 +27,11 @@ jest.mock("../config", () => ({
 }));
 
 const request = require("supertest");
-const ReportingService = require("../server/libs/ReportingEngineService");
-const { reportLanguageNormalize, reportNoDataSummaryGet } = require("../server/libs/ReportingEngineLanguage");
+const ReportService = require("../server/libs/reporting/ReportService");
+const ReportFactsBuilder = require("../server/libs/reporting/ReportFactsBuilder");
+const reportData = require("../server/libs/reporting/reportData");
+const { toDateString } = require("../server/libs/reporting/reportTime");
+const { reportLanguageNormalize, reportNoDataSummaryGet } = require("../server/libs/reporting/reportLanguage");
 const { createTestDatabase, setupGlobals, createTestApp, insertTestDevice } = require("./setup");
 
 let app;
@@ -104,7 +107,7 @@ describe("Reporting generation", () => {
       getModelPath: jest.fn().mockReturnValue("mock-model")
     };
 
-    const service = new ReportingService(reportingEngineMock);
+    const service = new ReportService(reportingEngineMock);
     const endDateTime = new Date().toISOString();
     const startDateTime = new Date(Date.now() - (48 * 60 * 60 * 1000)).toISOString();
     const reports = await service.generateAndStoreReports(reportDate, { startDateTime, endDateTime });
@@ -158,7 +161,7 @@ describe("Reporting generation", () => {
       "INSERT INTO alerts (ruleID, type, status, score, title, summary, recommendation, deviceID, property, individualID, roomID, source, dateTimeAdded) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))"
     ).run(1, "NoActivityForDuration", "open", 1, "No bathroom activity", "No activity for 30 minutes.", "Check on Lea.", 1, "motion", individualID, 1, "alerts_rule");
 
-    const service = new ReportingService(null);
+    const service = new ReportService(null);
     const facts = service.buildFactsForIndividual(
       { individualID: individualID, firstname: "Lea", lastname: "Example", roomID: 1 },
       reportDate,
@@ -183,8 +186,7 @@ describe("Reporting generation", () => {
       "INSERT INTO alerts (ruleID, type, status, score, title, summary, deviceID, property, individualID, roomID, source, dateTimeAdded, dateTimeResolved) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime(? / 1000, 'unixepoch', 'localtime'), datetime(? / 1000, 'unixepoch', 'localtime'))"
     ).run(1, "NoActivityForDuration", "resolved", 1, "Previous inactivity", "Already resolved.", 1, "motion", individualID, 1, "alerts_rule", now - (4 * 60 * 60 * 1000), now - (3 * 60 * 60 * 1000));
 
-    const service = new ReportingService(null);
-    const findings = service.inactivityFindingsGet(individualID, {
+    const findings = reportData.inactivityFindingsGet(individualID, {
       startUnix: now - (2 * 60 * 60 * 1000),
       endUnix: now - (60 * 60 * 1000)
     });
@@ -199,8 +201,7 @@ describe("Reporting generation", () => {
       "INSERT INTO alerts (ruleID, type, status, score, title, summary, deviceID, property, individualID, roomID, source, dateTimeAdded) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))"
     ).run(1, "NoActivityForDuration", "open", 1, "No bathroom activity", "No activity in the bathroom.", null, "motion", 0, 1, "alerts_rule");
 
-    const service = new ReportingService(null);
-    const findings = service.inactivityFindingsGet(individualID, {
+    const findings = reportData.inactivityFindingsGet(individualID, {
       startUnix: now - (60 * 60 * 1000),
       endUnix: now + (60 * 1000)
     }, 1);
@@ -209,8 +210,24 @@ describe("Reporting generation", () => {
     expect(findings[0].title).toBe("No bathroom activity");
   });
 
+  test("excludes unassigned inactivity alerts when a person has no room", () => {
+    const now = Date.now();
+    db.prepare(
+      "INSERT INTO alerts (type, title, summary, individualID, roomID, dateTimeAdded) VALUES (?, ?, ?, ?, ?, datetime('now', 'localtime'))"
+    ).run("NoActivityForDuration", "Unassigned", "No assignment.", 0, 0);
+
+    const service = new ReportService(null);
+    const range = { startUnix: now - 60000, endUnix: now + 60000 };
+    const facts = service.buildFactsForIndividual(
+      { individualID: 99999, firstname: "No", lastname: "Room", roomID: null },
+      reportDate,
+      range
+    );
+    expect(facts.inactivityFindings).toEqual([]);
+  });
+
   test("validates explicit start/end range", () => {
-    const service = new ReportingService(null);
+    const service = new ReportService(null);
 
     expect(() => service.resolveRange(undefined, new Date().toISOString())).toThrow();
     expect(() => service.resolveRange(new Date().toISOString(), undefined)).toThrow();
@@ -223,7 +240,7 @@ describe("Reporting generation", () => {
   });
 
   test("formats report dates in the local timezone", () => {
-    const service = new ReportingService(null);
+    const service = new ReportService(null);
     const originalTimezone = process.env.TZ;
 
     try {
@@ -271,7 +288,7 @@ describe("Reporting generation", () => {
       getModelPath: jest.fn().mockReturnValue("mock-model")
     };
 
-    global.reportingService = new ReportingService(reportingEngineMock);
+    global.reportService = new ReportService(reportingEngineMock);
     const endDateTime = new Date().toISOString();
     const startDateTime = new Date(Date.now() - (24 * 60 * 60 * 1000)).toISOString();
 
@@ -303,7 +320,7 @@ describe("Reporting generation", () => {
       getModelPath: jest.fn().mockReturnValue("mock-model")
     };
 
-    global.reportingService = new ReportingService(reportingEngineMock);
+    global.reportService = new ReportService(reportingEngineMock);
 
     const endDateTime = new Date().toISOString();
     const startDateTime = new Date(Date.now() - (24 * 60 * 60 * 1000)).toISOString();
@@ -335,7 +352,7 @@ describe("Reporting generation", () => {
   });
 
   test("detects daily property spikes against previous days", () => {
-    const service = new ReportingService(null);
+    const factsBuilder = new ReportFactsBuilder(toDateString);
     const reportingDefinitions = new Map([
       [1, new Map([
         ["motion", { reportingInclude: true, reportingRole: "activity" }],
@@ -354,9 +371,9 @@ describe("Reporting generation", () => {
       { deviceID: 1, property: "state", value: "1", valueAsNumeric: 1, dateTimeAsNumeric: Date.parse("2026-07-09T12:00:00Z") }
     ];
 
-    const summaries = service.buildPropertyDailySummaries(readings, reportingDefinitions);
+    const summaries = factsBuilder.buildPropertyDailySummaries(readings, reportingDefinitions);
     const summary = summaries.motion;
-    const findings = service.buildSpikeFindingsFromDailySummaries(summaries);
+    const findings = factsBuilder.buildSpikeFindingsFromDailySummaries(summaries);
 
     expect(summary.totalCount).toBe(6);
     expect(summary.dailyCounts).toEqual([
@@ -375,7 +392,7 @@ describe("Reporting generation", () => {
   });
 
   test("excludes properties without reportingInclude metadata", () => {
-    const service = new ReportingService(null);
+    const factsBuilder = new ReportFactsBuilder(toDateString);
     const devices = [
       {
         deviceID: 1,
@@ -386,13 +403,13 @@ describe("Reporting generation", () => {
       }
     ];
 
-    const definitions = service.buildReportingPropertyDefinitionsByDevice(devices);
+    const definitions = factsBuilder.buildReportingPropertyDefinitionsByDevice(devices);
     const readings = [
       { deviceID: 1, property: "motion", value: "1", valueAsNumeric: 1, dateTimeAsNumeric: Date.parse("2026-07-10T08:00:00Z") },
       { deviceID: 1, property: "temperature", value: "22", valueAsNumeric: 22, dateTimeAsNumeric: Date.parse("2026-07-10T09:00:00Z") }
     ];
 
-    const summaries = service.buildPropertyDailySummaries(readings, definitions);
+    const summaries = factsBuilder.buildPropertyDailySummaries(readings, definitions);
 
     expect(summaries.motion).toBeDefined();
     expect(summaries.temperature).toBeUndefined();

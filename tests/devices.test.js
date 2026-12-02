@@ -29,8 +29,8 @@ beforeAll(() => {
   db = createTestDatabase();
   setupGlobals(db);
 
-  const ScenarioEngine = require("../server/libs/ScenarioEngine");
-  global.scenarios     = new ScenarioEngine();
+  const ScenarioEngine = require("../server/libs/scenarios/ScenarioEngine");
+  global.scenarioEngine     = new ScenarioEngine();
 
   app = createTestApp();
 });
