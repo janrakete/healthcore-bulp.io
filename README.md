@@ -157,7 +157,7 @@ In the middle — that’s the Healthcore. The Healthcore consists of several No
 - LoRa P2P
 - HTTP
 - External APIs (Google Health, Garmin Health, …)
-- Matter (Wi-Fi, Ethernet, and Thread devices; requires a Thread Border Router for Thread devices)
+- Matter (Wi-Fi, Ethernet, Thread - is planned)
 
 And now the best part: you can **add your own devices to the Healthcore**! Each bridge includes a list of classes for devices. So you can handle the data transformation with simple JavaScript in a class for your device (= very cool). 
 
