@@ -8,6 +8,8 @@ Welcome to Healthcore❗️
 
 But wait: **what the hell is Healthcore**❓
 
+![alt text](intro.png "Healthcore simple intro image")
+
 Healthcore is an **open software and hardware architecture for healthcare devices**. With Healthcore, devices from any manufacturer can communicate with each other and any interface through a variety of protocols and APIs. In this way, Healthcore centrally captures a person's **condition in many different ways**, reacts automatically to changes in their environment, and optionally informs caregivers, nurses or family members. 
 
 Healthcore **standardizes** the data from various devices, processes scenarios, and triggers actions. A simple API allows interfaces such as apps to visualize the device data.
