@@ -257,7 +257,7 @@ function createTestDatabase() {
 function setupGlobals(db) {
   global.database = db;
 
-  // Minimal common mock — conLog suppressed, sendResponse functional
+  // Minimal common mock - conLog suppressed, sendResponse functional
   global.common = {
     conLog: jest.fn(),
     randomHash: (length = 16) => {

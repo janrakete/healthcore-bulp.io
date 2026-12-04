@@ -105,7 +105,7 @@ class ConverterBULPIOBULPTOP1 extends ConverterStandard {
         const epIlluminance = device.endpoints.find(ep => ep.ID === 3); // illuminance
         const epFall        = device.endpoints.find(ep => ep.ID === 4); // fall alarm
 
-        // EP 1: Temperature — firmware tolerance: 0.5°C → 50 ZigBee units (1/100 °C)
+        // EP 1: Temperature - firmware tolerance: 0.5°C → 50 ZigBee units (1/100 °C)
         if (epTempHum) {
             await epTempHum.bind("msTemperatureMeasurement", coordinatorEndpoint);
             await this.safeConfigureReporting(epTempHum, "msTemperatureMeasurement", [{
@@ -115,7 +115,7 @@ class ConverterBULPIOBULPTOP1 extends ConverterStandard {
                 reportableChange:        50
             }]);
 
-            // EP 1: Humidity — firmware tolerance: 2.0% → 200 ZigBee units (1/100 %)
+            // EP 1: Humidity - firmware tolerance: 2.0% → 200 ZigBee units (1/100 %)
             await epTempHum.bind("msRelativeHumidity", coordinatorEndpoint);
             await this.safeConfigureReporting(epTempHum, "msRelativeHumidity", [{
                 attribute:               "measuredValue",
@@ -125,7 +125,7 @@ class ConverterBULPIOBULPTOP1 extends ConverterStandard {
             }]);
         }
 
-        // EP 2: Presence — event-based (report on every state change)
+        // EP 2: Presence - event-based (report on every state change)
         if (epOccupancy) {
             await epOccupancy.bind("msOccupancySensing", coordinatorEndpoint);
             await this.safeConfigureReporting(epOccupancy, "msOccupancySensing", [{
@@ -136,7 +136,7 @@ class ConverterBULPIOBULPTOP1 extends ConverterStandard {
             }]);
         }
 
-        // EP 3: Illuminance — firmware tolerance: 50 ZigBee illuminance units
+        // EP 3: Illuminance - firmware tolerance: 50 ZigBee illuminance units
         if (epIlluminance) {
             await epIlluminance.bind("msIlluminanceMeasurement", coordinatorEndpoint);
             await this.safeConfigureReporting(epIlluminance, "msIlluminanceMeasurement", [{
@@ -147,7 +147,7 @@ class ConverterBULPIOBULPTOP1 extends ConverterStandard {
             }]);
         }
 
-        // EP 4: Fall alarm — event-based (report on change between 0.0 and 1.0)
+        // EP 4: Fall alarm - event-based (report on change between 0.0 and 1.0)
         if (epFall) {
             await epFall.bind("genAnalogInput", coordinatorEndpoint);
             await this.safeConfigureReporting(epFall, "genAnalogInput", [{
@@ -191,12 +191,12 @@ class ConverterBULPIOBULPTOP1 extends ConverterStandard {
 
         switch (property.name) {
             case "temperature": {
-                // ZigBee unit: 1/100 °C — divide by 100 to get degrees Celsius
+                // ZigBee unit: 1/100 °C - divide by 100 to get degrees Celsius
                 const celsius = value / 100;
                 return { "value": celsius.toFixed(1) + " °C", "valueAsNumeric": celsius };
             }
             case "humidity": {
-                // ZigBee unit: 1/100 % — divide by 100 to get percent
+                // ZigBee unit: 1/100 % - divide by 100 to get percent
                 const percent = value / 100;
                 return { "value": percent.toFixed(1) + " %", "valueAsNumeric": percent };
             }
@@ -208,7 +208,7 @@ class ConverterBULPIOBULPTOP1 extends ConverterStandard {
                     : { "value": "no",  "valueAsNumeric": 0 };
             }
             case "illuminance": {
-                // ZigBee illuminance = 10000 * log10(lux) + 1 — reverse formula to recover lux
+                // ZigBee illuminance = 10000 * log10(lux) + 1 - reverse formula to recover lux
                 const lux = value > 0 ? Math.round(Math.pow(10, (value - 1) / 10000)) : 0;
                 return { "value": lux + " lux", "valueAsNumeric": lux };
             }

@@ -57,7 +57,7 @@ describe("Scenario CRUD", () => {
     light001ID  = light001.deviceID;
   });
 
-  test("POST /scenarios — create scenario → 200 with ID", async () => {
+  test("POST /scenarios - create scenario → 200 with ID", async () => {
     const res = await request(app)
       .post("/scenarios")
       .send({
@@ -91,7 +91,7 @@ describe("Scenario CRUD", () => {
     scenarioID = Number(res.body.ID);
   });
 
-  test("GET /scenarios/all — returns created scenario", async () => {
+  test("GET /scenarios/all - returns created scenario", async () => {
     const res = await request(app).get("/scenarios/all");
     expect(res.status).toBe(200);
     expect(res.body.status).toBe("ok");
@@ -109,7 +109,7 @@ describe("Scenario CRUD", () => {
     expect(scenario.actions[0].type).toBe("set_device_value");
   });
 
-  test("GET /scenarios/:id — returns single scenario with triggers & actions", async () => {
+  test("GET /scenarios/:id - returns single scenario with triggers & actions", async () => {
     const res = await request(app).get(`/scenarios/${scenarioID}`);
     expect(res.status).toBe(200);
     expect(res.body.results.length).toBe(1);
@@ -118,13 +118,13 @@ describe("Scenario CRUD", () => {
     expect(res.body.results[0].actions[0].property).toBe("state");
   });
 
-  test("GET /scenarios/:id — non-existent → 400", async () => {
+  test("GET /scenarios/:id - non-existent → 400", async () => {
     const res = await request(app).get("/scenarios/99999");
     expect(res.status).toBe(400);
     expect(res.body.error).toContain("Scenario not found");
   });
 
-  test("PATCH /scenarios/:id — update name and add second action", async () => {
+  test("PATCH /scenarios/:id - update name and add second action", async () => {
     const res = await request(app)
       .patch(`/scenarios/${scenarioID}`)
       .send({
@@ -143,7 +143,7 @@ describe("Scenario CRUD", () => {
     expect(check.body.results[0].actions.length).toBe(2);
   });
 
-  test("PATCH /scenarios/:id — update non-existent → 400", async () => {
+  test("PATCH /scenarios/:id - update non-existent → 400", async () => {
     const res = await request(app)
       .patch("/scenarios/99999")
       .send({ name: "Ghost" });
@@ -151,7 +151,7 @@ describe("Scenario CRUD", () => {
     expect(res.body.error).toContain("Scenario not found");
   });
 
-  test("POST /scenarios — missing required fields → 400", async () => {
+  test("POST /scenarios - missing required fields → 400", async () => {
     const res = await request(app)
       .post("/scenarios")
       .send({ name: "No Triggers" });
@@ -159,7 +159,7 @@ describe("Scenario CRUD", () => {
     expect(res.body.error).toContain("Missing required fields");
   });
 
-  test("POST /scenarios — triggers not an array → 400", async () => {
+  test("POST /scenarios - triggers not an array → 400", async () => {
     const res = await request(app)
       .post("/scenarios")
       .send({ name: "Bad", triggers: "not-array", actions: [] });
@@ -167,7 +167,7 @@ describe("Scenario CRUD", () => {
     expect(res.body.error).toContain("must be arrays");
   });
 
-  test("POST /scenarios — invalid pause action → 400", async () => {
+  test("POST /scenarios - invalid pause action → 400", async () => {
     const res = await request(app)
       .post("/scenarios")
       .send({
@@ -180,7 +180,7 @@ describe("Scenario CRUD", () => {
     expect(res.body.error).toContain("Invalid pause action");
   });
 
-  test("POST /scenarios — pause delay is normalized to 0", async () => {
+  test("POST /scenarios - pause delay is normalized to 0", async () => {
     const res = await request(app)
       .post("/scenarios")
       .send({
@@ -204,7 +204,7 @@ describe("Scenario CRUD", () => {
     db.prepare("DELETE FROM scenarios_actions WHERE scenarioID = ?").run(scenarioIDLocal);
   });
 
-  test("POST /scenarios — notification delays are normalized to 0", async () => {
+  test("POST /scenarios - notification delays are normalized to 0", async () => {
     const res = await request(app)
       .post("/scenarios")
       .send({
@@ -233,7 +233,7 @@ describe("Scenario CRUD", () => {
     db.prepare("DELETE FROM scenarios_actions WHERE scenarioID = ?").run(scenarioIDLocal);
   });
 
-  test("POST /scenarios/:id/execute — manual execution", async () => {
+  test("POST /scenarios/:id/execute - manual execution", async () => {
     const res = await request(app).post(`/scenarios/${scenarioID}/execute`);
     expect(res.status).toBe(200);
     expect(res.body.status).toBe("ok");
@@ -244,7 +244,7 @@ describe("Scenario CRUD", () => {
     expect(global.mqttClient.publish).toHaveBeenCalled();
   });
 
-  test("POST /scenarios/99999/execute — non-existent → 400", async () => {
+  test("POST /scenarios/99999/execute - non-existent → 400", async () => {
     const res = await request(app).post("/scenarios/99999/execute");
     expect(res.status).toBe(400);
     expect(res.body.error).toContain("Scenario not found");
@@ -277,7 +277,7 @@ describe("Scenario CRUD", () => {
     expect(actions.length).toBe(0);
   });
 
-  test("DELETE /scenarios/99999 — non-existent → 400", async () => {
+  test("DELETE /scenarios/99999 - non-existent → 400", async () => {
     const res = await request(app).delete("/scenarios/99999");
     expect(res.status).toBe(400);
     expect(res.body.error).toContain("Scenario not found");
@@ -312,32 +312,32 @@ describe("ScenarioEngine", () => {
     db.prepare("DELETE FROM alerts WHERE source = 'scenario'").run(); // clean up scenario alerts between tests
   });
 
-  test("compareValues — equals (String)", () => {
+  test("compareValues - equals (String)", () => {
     expect(scenarioTriggers.compareValues("on", "equals", "on", "String")).toBe(true);
     expect(scenarioTriggers.compareValues("on", "equals", "off", "String")).toBe(false);
   });
 
-  test("compareValues — equals (Numeric)", () => {
+  test("compareValues - equals (Numeric)", () => {
     expect(scenarioTriggers.compareValues(100, "equals", "100", "Numeric")).toBe(true);
     expect(scenarioTriggers.compareValues(99, "equals", "100", "Numeric")).toBe(false);
   });
 
-  test("compareValues — greater (Numeric)", () => {
+  test("compareValues - greater (Numeric)", () => {
     expect(scenarioTriggers.compareValues(101, "greater", "100", "Numeric")).toBe(true);
     expect(scenarioTriggers.compareValues(100, "greater", "100", "Numeric")).toBe(false);
     expect(scenarioTriggers.compareValues(99, "greater", "100", "Numeric")).toBe(false);
   });
 
-  test("compareValues — less (Numeric)", () => {
+  test("compareValues - less (Numeric)", () => {
     expect(scenarioTriggers.compareValues(50, "less", "100", "Numeric")).toBe(true);
     expect(scenarioTriggers.compareValues(100, "less", "100", "Numeric")).toBe(false);
   });
 
-  test("compareValues — greater on String returns false", () => {
+  test("compareValues - greater on String returns false", () => {
     expect(scenarioTriggers.compareValues("abc", "greater", "abc", "String")).toBe(false);
   });
 
-  test("compareValues — between (Numeric)", () => {
+  test("compareValues - between (Numeric)", () => {
     expect(scenarioTriggers.compareValues(75, "between", [50, 100], "Numeric")).toBe(true);
     expect(scenarioTriggers.compareValues(50, "between", [50, 100], "Numeric")).toBe(true);
     expect(scenarioTriggers.compareValues(100, "between", [50, 100], "Numeric")).toBe(true);
@@ -345,36 +345,36 @@ describe("ScenarioEngine", () => {
     expect(scenarioTriggers.compareValues(101, "between", [50, 100], "Numeric")).toBe(false);
   });
 
-  test("compareValues — between with JSON string", () => {
+  test("compareValues - between with JSON string", () => {
     expect(scenarioTriggers.compareValues(75, "between", "[50,100]", "Numeric")).toBe(true);
     expect(scenarioTriggers.compareValues(49, "between", "[50,100]", "Numeric")).toBe(false);
   });
 
-  test("compareValues — between with invalid input returns false", () => {
+  test("compareValues - between with invalid input returns false", () => {
     expect(scenarioTriggers.compareValues(75, "between", "not-json", "Numeric")).toBe(false);
     expect(scenarioTriggers.compareValues(75, "between", "[50]", "Numeric")).toBe(false);
     expect(scenarioTriggers.compareValues(75, "between", 50, "Numeric")).toBe(false);
   });
 
-  test("compareValues — contains (String)", () => {
+  test("compareValues - contains (String)", () => {
     expect(scenarioTriggers.compareValues("hello world", "contains", "world", "String")).toBe(true);
     expect(scenarioTriggers.compareValues("hello", "contains", "world", "String")).toBe(false);
   });
 
-  test("compareValues — contains is case-insensitive", () => {
+  test("compareValues - contains is case-insensitive", () => {
     expect(scenarioTriggers.compareValues("Hello World", "contains", "hello", "String")).toBe(true);
   });
 
-  test("compareValues — unknown operator returns false", () => {
+  test("compareValues - unknown operator returns false", () => {
     expect(scenarioTriggers.compareValues(1, "unknown", 1, "Numeric")).toBe(false);
   });
 
-  test("convertValue — Numeric", () => {
+  test("convertValue - Numeric", () => {
     expect(scenarioTriggers.convertValue("42.5", "Numeric")).toBe(42.5);
     expect(scenarioTriggers.convertValue("0", "Numeric")).toBe(0);
   });
 
-  test("convertValue — Boolean", () => {
+  test("convertValue - Boolean", () => {
     expect(scenarioTriggers.convertValue("true", "Boolean")).toBe(true);
     expect(scenarioTriggers.convertValue("1", "Boolean")).toBe(true);
     expect(scenarioTriggers.convertValue(true, "Boolean")).toBe(true);
@@ -382,12 +382,12 @@ describe("ScenarioEngine", () => {
     expect(scenarioTriggers.convertValue("0", "Boolean")).toBe(false);
   });
 
-  test("convertValue — String (default)", () => {
+  test("convertValue - String (default)", () => {
     expect(scenarioTriggers.convertValue(42, "String")).toBe("42");
     expect(scenarioTriggers.convertValue(42)).toBe("42");
   });
 
-  test("handleEvent — triggers scenario when value > 50", async () => {
+  test("handleEvent - triggers scenario when value > 50", async () => {
     await global.scenarioEngine.handleEvent("device_value", {
       uuid:     "sensor_001",
       bridge:   "bluetooth",
@@ -409,7 +409,7 @@ describe("ScenarioEngine", () => {
     expect(publishedMsg.values.state).toBe("on");
   });
 
-  test("handleEvent — applies device assignment context to the event", async () => {
+  test("handleEvent - applies device assignment context to the event", async () => {
     const roomID = db.prepare("INSERT INTO rooms (name) VALUES (?)").run("Scenario Room").lastInsertRowid;
     const individualID = db.prepare("INSERT INTO individuals (firstname, lastname, roomID) VALUES (?, ?, ?)")
       .run("Scenario", "Tester", roomID).lastInsertRowid;
@@ -445,7 +445,7 @@ describe("ScenarioEngine", () => {
     db.prepare("DELETE FROM rooms WHERE roomID = ?").run(roomID);
   });
 
-  test("handleEvent — does NOT trigger when value ≤ 50", async () => {
+  test("handleEvent - does NOT trigger when value ≤ 50", async () => {
     global.mqttClient.publish.mockClear();
     global.scenarioEngine.executionCooldowns.clear();
 
@@ -462,7 +462,7 @@ describe("ScenarioEngine", () => {
     expect(setCalls.length).toBe(0);
   });
 
-  test("handleEvent — cooldown prevents rapid re-execution", async () => {
+  test("handleEvent - cooldown prevents rapid re-execution", async () => {
     global.mqttClient.publish.mockClear();
     global.scenarioEngine.executionCooldowns.clear();
 
@@ -482,7 +482,7 @@ describe("ScenarioEngine", () => {
     expect(setCalls.length).toBe(1); // Only first one fires
   });
 
-  test("handleEvent — cooldown expires, allows re-execution", async () => {
+  test("handleEvent - cooldown expires, allows re-execution", async () => {
     global.mqttClient.publish.mockClear();
     global.scenarioEngine.executionCooldowns.clear();
 
@@ -506,7 +506,7 @@ describe("ScenarioEngine", () => {
     expect(setCalls.length).toBe(1);
   });
 
-  test("handleEvent — disabled scenario does NOT trigger", async () => {
+  test("handleEvent - disabled scenario does NOT trigger", async () => {
     db.prepare("UPDATE scenarios SET enabled = 0 WHERE scenarioID = ?").run(scenarioID);
     global.mqttClient.publish.mockClear();
     global.scenarioEngine.executionCooldowns.clear();
@@ -523,12 +523,12 @@ describe("ScenarioEngine", () => {
     db.prepare("UPDATE scenarios SET enabled = 1 WHERE scenarioID = ?").run(scenarioID);
   });
 
-  test("getCurrentDeviceValue — returns null when no data", async () => {
+  test("getCurrentDeviceValue - returns null when no data", async () => {
     const val = await scenarioTriggers.getCurrentDeviceValue(99999, "temp");
     expect(val).toBeNull();
   });
 
-  test("getCurrentDeviceValue — returns latest value from DB", async () => {
+  test("getCurrentDeviceValue - returns latest value from DB", async () => {
     db.prepare(
       "INSERT INTO mqtt_devices_values (deviceID, property, value, valueAsNumeric, dateTimeAsNumeric) VALUES (?, ?, ?, ?, ?)"
     ).run(sensor001ID, "heartRate", "75", 75, Date.now() - 1000);
@@ -765,13 +765,13 @@ describe("Alert Trigger Scenarios", () => {
 
     global.scenarioEngine.executionCooldowns.clear();
 
-    // Matching device — should trigger
+    // Matching device - should trigger
     await global.scenarioEngine.handleEvent("alert_opened", {
       alertID:      10,
       ruleID:       careRuleID,
       alertType:    "SumBelowThreshold",
       score:        0.8,
-      deviceID:     glass001ID, // numeric — matches trigger.deviceID
+      deviceID:     glass001ID, // numeric - matches trigger.deviceID
       individualID: 0,
       roomID:       0
     });
@@ -783,13 +783,13 @@ describe("Alert Trigger Scenarios", () => {
 
     global.scenarioEngine.executionCooldowns.clear();
 
-    // Non-matching device — should NOT trigger
+    // Non-matching device - should NOT trigger
     await global.scenarioEngine.handleEvent("alert_opened", {
       alertID:      11,
       ruleID:       careRuleID,
       alertType:    "SumBelowThreshold",
       score:        0.8,
-      deviceID:     99999, // numeric — does not match glass001ID
+      deviceID:     99999, // numeric - does not match glass001ID
       individualID: 0,
       roomID:       0
     });

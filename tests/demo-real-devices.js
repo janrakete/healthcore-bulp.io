@@ -1,6 +1,6 @@
 /**
  * =============================================================================================
- * Healthcore Demo Script — Real Devices
+ * Healthcore Demo Script - Real Devices
  * =====================================
  * Simulates two scenarios with physical devices:
  *
@@ -116,7 +116,7 @@ function findBulpDevice(database) {
 
 /**
  * Deletes all demo-specific configuration data.
- * Real measurement history is NOT deleted — only SONOFF button presses
+ * Real measurement history is NOT deleted - only SONOFF button presses
  * from the last 2 hours are cleared (for a clean threshold demo).
  */
 function resetDemo(database, bangleDeviceID, sonoffDeviceID, paulmannDeviceID, bulpDeviceID) {
@@ -200,12 +200,12 @@ function ensureBangleBaseline(database, deviceID) {
   log("Vorhandene Puls-Einträge in History: " + existingCount, "📊");
 
   if (existingCount >= MIN_HISTORY_ENTRIES) {
-    log("Genug History vorhanden — keine synthetische Baseline nötig.", "✓");
+    log("Genug History vorhanden - keine synthetische Baseline nötig.", "✓");
     return existingCount;
   }
 
   const missing = MIN_HISTORY_ENTRIES + 2 - existingCount; // 2 buffer entries
-  log("Zu wenig History (" + existingCount + "/" + MIN_HISTORY_ENTRIES + ") — säe " + missing + " synthetische Normalwerte ...", "⟳");
+  log("Zu wenig History (" + existingCount + "/" + MIN_HISTORY_ENTRIES + ") - säe " + missing + " synthetische Normalwerte ...", "⟳");
 
   const baselineValues = [70, 72, 71, 69, 73, 70, 71, 72, 68, 74, 70, 71, 69, 72];  // Synthetic normal values: 68–74 bpm, spread over the last 90 minutes
 
@@ -236,10 +236,10 @@ function ensureBangleBaseline(database, deviceID) {
  * SONOFF_PRESSES_NEEDED more presses will open the Alert.
  *
  * @param {Database} database - DB connection
- * @param {Object} bangle  - { deviceID, bridge } — required for the scenario trigger
- * @param {Object} sonoff  - { deviceID, bridge } — required for threshold query and scenario trigger
- * @param {Object} paulmann  - { deviceID, bridge } — required for scenario trigger
- * @param {Object} bulp  - { deviceID, bridge } — required for scenario trigger
+ * @param {Object} bangle  - { deviceID, bridge } - required for the scenario trigger
+ * @param {Object} sonoff  - { deviceID, bridge } - required for threshold query and scenario trigger
+ * @param {Object} paulmann  - { deviceID, bridge } - required for scenario trigger
+ * @param {Object} bulp  - { deviceID, bridge } - required for scenario trigger
  */
 function setupDemo(database, bangle, sonoff, paulmann, bulp) {
   logSection("SETUP: Meldungs-Regeln & Szenarien anlegen");
@@ -372,7 +372,7 @@ function setupDemo(database, bangle, sonoff, paulmann, bulp) {
 // ─── Print demo instructions ─────────────────────────────────────────────────
 
 function printInstructions(bangle, sonoff, sonoffThreshold) {
-  logSection("BEREIT — Bitte Geräte auslösen");
+  logSection("BEREIT - Bitte Geräte auslösen");
 
   console.log("");
   console.log("  ┌──────────────────────────────────────────────────────┐");
@@ -407,7 +407,7 @@ function padRight(str, length) {
 async function main() {
   console.log("");
   console.log("╔══════════════════════════════════════════════════════════╗");
-  console.log("║    HEALTHCORE DEMO — Echte Geräte                       ║");
+  console.log("║    HEALTHCORE DEMO - Echte Geräte                       ║");
   console.log("║    " + new Date().toLocaleString("de-DE") + "                         ║");
   console.log("╚══════════════════════════════════════════════════════════╝");
 
@@ -465,7 +465,7 @@ async function main() {
 
   if (hasError) {
     log("", "");
-    log("Demo kann nicht gestartet werden — bitte zuerst fehlende Geräte verbinden.", "⚠️");
+    log("Demo kann nicht gestartet werden - bitte zuerst fehlende Geräte verbinden.", "⚠️");
     database.close();
     process.exit(1);
   }

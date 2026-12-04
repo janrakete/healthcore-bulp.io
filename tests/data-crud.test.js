@@ -7,7 +7,7 @@
 jest.mock("../config", () => ({
   CONF_tablesAllowedForAPI:        ["individuals", "rooms", "users", "sos", "settings", "push_tokens", "alert_rules"],
   CONF_tablesMaxEntriesReturned:   500,
-  CONF_apiKey:                     "",  // dev mode — no auth required
+  CONF_apiKey:                     "",  // dev mode - no auth required
   CONF_apiCallTimeoutMilliseconds: 3000,
   CONF_scenarioCooldownMilliseconds: 5000,
   CONF_scanTimeDefaultSeconds:     30,

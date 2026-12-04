@@ -162,7 +162,7 @@ async function evaluateDeviceValueTrigger(trigger, eventData) {
     return compareValues(eventData.value, trigger.operator, trigger.value, trigger.valueType);
   }
   else {
-    const currentValue = await getCurrentDeviceValue(trigger.deviceID, trigger.property); // the trigger refers to a different device or property — load current value from the database
+    const currentValue = await getCurrentDeviceValue(trigger.deviceID, trigger.property); // the trigger refers to a different device or property - load current value from the database
     if (currentValue === null) { // no stored value available – the trigger cannot be satisfied
       return false;
     }

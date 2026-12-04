@@ -1295,7 +1295,7 @@ router.get("/:bridge/:uuid/values", async function (request, response) {
                 mqttClient.publish(bridge + "/devices/values/get", JSON.stringify(message)); // ... publish to MQTT broker
                 common.conLog("Server route 'Devices': GET request for device values via UUID " + message.uuid + " forwarded via MQTT", "gre");
             }
-            else { // Get latest values from database for the device, i.e. HTTP or LoRa — use numeric deviceID
+            else { // Get latest values from database for the device, i.e. HTTP or LoRa - use numeric deviceID
                 const deviceID = common.deviceGetIDByUUID(message.uuid, bridge);
                 if (deviceID === null) {
                     data.status = "error";

@@ -222,8 +222,8 @@ function pickLatestDataPoint(points, dataField) {
 
 /**
  * Performs an HTTPS request and returns the parsed JSON body.
- * For POST, pass opts.body (object) — it will be form-encoded.
- * For GET, pass opts.token — it will be sent as a Bearer header.
+ * For POST, pass opts.body (object) - it will be form-encoded.
+ * For GET, pass opts.token - it will be sent as a Bearer header.
  * Rejects with a descriptive error on 401, 429, or ≥500 status codes.
  * @param {string} method - "GET" or "POST"
  * @param {string} url
@@ -258,11 +258,11 @@ function httpsRequest(method, url, opts = {}) {
         common.conLog("Response: " + responseBody, "std", false, false);
 
         if (response.statusCode === 401) {
-          return reject(new Error("Integrations (Google Health): 401 Unauthorized — access token may be expired"));
+          return reject(new Error("Integrations (Google Health): 401 Unauthorized - access token may be expired"));
         }
 
         if (response.statusCode === 429) {
-          return reject(new Error("Integrations (Google Health): 429 Too Many Requests — provider rate limit hit"));
+          return reject(new Error("Integrations (Google Health): 429 Too Many Requests - provider rate limit hit"));
         }
 
         if (response.statusCode >= 500) {
@@ -303,7 +303,7 @@ async function ensureAccessToken(context) {
   const nowMs     = Date.now();
   const expiresAt = context.expiresAt ? new Date(context.expiresAt).getTime() : 0;
   
-  if (context.accessToken && expiresAt - nowMs > 60_000) { // Token is still valid with 60 s margin — reuse it
+  if (context.accessToken && expiresAt - nowMs > 60_000) { // Token is still valid with 60 s margin - reuse it
     return { accessToken: context.accessToken, expiresAt: context.expiresAt };
   }
 

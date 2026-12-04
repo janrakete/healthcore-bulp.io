@@ -14,7 +14,7 @@ Healthcore is an **open software and hardware architecture for healthcare device
 
 Healthcore **standardizes** the data from various devices, processes scenarios, and triggers actions. A simple API allows interfaces such as apps to visualize the device data.
 
-Healthcore can **run on any hardware** — a Raspberry Pi, a PC, or any other device with a Linux system or Windows. The choice is yours.
+Healthcore can **run on any hardware** - a Raspberry Pi, a PC, or any other device with a Linux system or Windows. The choice is yours.
 
 Just imagine something like Home Assistant or OpenHAB, but specialized for healthcare. **That’s exactly what this is**.
 
@@ -151,7 +151,7 @@ curl http://localhost:9998/reports
 Let’s take a look at the **architecture**:
 ![alt text](architecture.png "Healthcore architecture")
 
-In the middle — that’s the Healthcore. The Healthcore consists of several Node.js servers with different tasks. The Node.js servers communicate with each other via MQTT. The most important thing is that there is a separate bridge for each protocol, which standardizes the incoming and outgoing data of the devices. Healthcore supports the following protocols:
+In the middle - that’s the Healthcore. The Healthcore consists of several Node.js servers with different tasks. The Node.js servers communicate with each other via MQTT. The most important thing is that there is a separate bridge for each protocol, which standardizes the incoming and outgoing data of the devices. Healthcore supports the following protocols:
 - Bluetooth
 - ZigBee
 - LoRa P2P
@@ -608,7 +608,7 @@ npm test
 That's it. If something breaks, you'll know immediately.
 
 ### Manual tests
-Some things simply can't be automated — real Bluetooth adapters, physical ZigBee devices, push notifications on actual phones, network resilience, and end-to-end flows through the entire system. That's where the manual test plan comes in.
+Some things simply can't be automated - real Bluetooth adapters, physical ZigBee devices, push notifications on actual phones, network resilience, and end-to-end flows through the entire system. That's where the manual test plan comes in.
 
 The full manual test plan is documented in [`tests/MANUAL.md`](tests/MANUAL.md).
 

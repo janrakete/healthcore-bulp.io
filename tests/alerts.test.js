@@ -601,7 +601,7 @@ describe("Alerts engine", () => {
     // Without the guard, scenarioAlertCreate would emit alert_opened, which would
     // re-execute this scenario, creating a recursive execution chain. The dedup
     // in upsertAlert keeps the alert row count at 1, so we cannot rely on that
-    // alone — we also check scenarios_executions, which is append-only.
+    // alone - we also check scenarios_executions, which is append-only.
     const room       = db.prepare("SELECT * FROM rooms WHERE name = ? LIMIT 1").get("Care Room");
     const individual = db.prepare("SELECT * FROM individuals WHERE firstname = ? LIMIT 1").get("Mia");
 
@@ -637,7 +637,7 @@ describe("Alerts engine", () => {
     const executions = db.prepare("SELECT * FROM scenarios_executions WHERE scenarioID = ?").all(scenarioID);
     expect(executions.length).toBe(0);
 
-    // No alert_signals should exist — scenario alerts have no measurement signals
+    // No alert_signals should exist - scenario alerts have no measurement signals
     const signals = db.prepare("SELECT * FROM alert_signals WHERE alertID = ?").all(allAlerts[0].alertID);
     expect(signals.length).toBe(0);
   });

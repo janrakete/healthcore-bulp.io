@@ -298,7 +298,7 @@ describe("GET /devices/:bridge/scan/info", () => {
 
 describe("MQTT pending responses (connect/disconnect)", () => {
 
-  test("POST connect — times out when no MQTT response", async () => {
+  test("POST connect - times out when no MQTT response", async () => {
     const res = await request(app)
       .post("/devices/bluetooth/dev_bt_001/connect")
       .send({});
@@ -317,7 +317,7 @@ describe("MQTT pending responses (connect/disconnect)", () => {
     );
   }, 5000);
 
-  test("POST disconnect — times out when no MQTT response", async () => {
+  test("POST disconnect - times out when no MQTT response", async () => {
     const res = await request(app)
       .post("/devices/bluetooth/dev_bt_001/disconnect")
       .send({});
@@ -340,7 +340,7 @@ describe("MQTT pending responses (connect/disconnect)", () => {
 
 describe("GET /devices/:bridge/:deviceID/values", () => {
 
-  test("HTTP/LoRa bridge — returns latest values from DB", async () => {
+  test("HTTP/LoRa bridge - returns latest values from DB", async () => {
     // Insert a device value for an HTTP device; capture the numeric deviceID
     const httpDevice = insertTestDevice(db, { uuid: "dev_http_001", bridge: "http", productName: "BulpWebRobo321" });
 
@@ -362,13 +362,13 @@ describe("GET /devices/:bridge/:deviceID/values", () => {
     expect(res.body.data.values.switch).toBeDefined();
   });
 
-  test("Bluetooth bridge — times out when no MQTT response", async () => {
+  test("Bluetooth bridge - times out when no MQTT response", async () => {
     const res = await request(app).get("/devices/bluetooth/dev_bt_001/values");
     expect(res.status).toBe(400);
     expect(res.body.error).toContain("No response from broker");
   }, 5000);
 
-  test("Matter bridge — requests live values via MQTT", async () => {
+  test("Matter bridge - requests live values via MQTT", async () => {
     await request(app).get("/devices/matter/dev_matter_001/values");
 
     expect(global.mqttClient.publish).toHaveBeenCalledWith(
@@ -397,7 +397,7 @@ describe("POST /devices/:bridge/:deviceID/values (set)", () => {
     );
   }, 5000);
 
-  test("Matter bridge — publishes set values via the shared API route", async () => {
+  test("Matter bridge - publishes set values via the shared API route", async () => {
     await request(app)
       .post("/devices/matter/dev_matter_001/values")
       .send({ brightness: 60, hue: 120 });

@@ -153,7 +153,7 @@ describe("ConverterBULPIOBULPTOP1", () => {
     expect(converter.properties["genAnalogInput"]).toBeDefined();
   });
 
-  describe("get() — temperature", () => {
+  describe("get() - temperature", () => {
     let prop;
     beforeEach(() => {
       prop = converter.getPropertyByPropertyName("temperature");
@@ -177,7 +177,7 @@ describe("ConverterBULPIOBULPTOP1", () => {
     });
   });
 
-  describe("get() — humidity", () => {
+  describe("get() - humidity", () => {
     let prop;
     beforeEach(() => {
       prop = converter.getPropertyByPropertyName("humidity");
@@ -195,7 +195,7 @@ describe("ConverterBULPIOBULPTOP1", () => {
     });
   });
 
-  describe("get() — presence", () => {
+  describe("get() - presence", () => {
     let prop;
     beforeEach(() => {
       prop = converter.getPropertyByPropertyName("presence");
@@ -214,7 +214,7 @@ describe("ConverterBULPIOBULPTOP1", () => {
     });
   });
 
-  describe("get() — illuminance", () => {
+  describe("get() - illuminance", () => {
     let prop;
     beforeEach(() => {
       prop = converter.getPropertyByPropertyName("illuminance");
@@ -239,7 +239,7 @@ describe("ConverterBULPIOBULPTOP1", () => {
     });
   });
 
-  describe("get() — fall alarm", () => {
+  describe("get() - fall alarm", () => {
     let prop;
     beforeEach(() => {
       prop = converter.getPropertyByPropertyName("fall");
@@ -258,7 +258,7 @@ describe("ConverterBULPIOBULPTOP1", () => {
     });
   });
 
-  describe("get() — edge cases", () => {
+  describe("get() - edge cases", () => {
     test("returns undefined for non-readable property", () => {
       const prop = { name: "temperature", read: false };
       expect(converter.get(prop, "attributeReport", { measuredValue: 2100 })).toBeUndefined();

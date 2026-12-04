@@ -92,7 +92,7 @@ function startServer() {
      * Returns both raw and sine/cosine-encoded versions of time values.
      * Raw values (weekday, hour) are included for human readability.
      * Sine/cosine encoding is used for cyclical features so that ML algorithms understand
-     * that the values "wrap around" — e.g. Sunday (6) and Monday (0) are adjacent,
+     * that the values "wrap around" - e.g. Sunday (6) and Monday (0) are adjacent,
      * and 23:00 and 00:00 are adjacent. Without this encoding, a model would treat them
      * as far apart on a linear scale.
      * @param {Date|number} date - A Date object or a numeric timestamp (milliseconds since epoch).
@@ -103,7 +103,7 @@ function startServer() {
             date = new Date(date);
         }
 
-        const dateTimeAsNumeric = date.getTime(); // Raw timestamp in milliseconds — used as a unique time identifier
+        const dateTimeAsNumeric = date.getTime(); // Raw timestamp in milliseconds - used as a unique time identifier
 
         // Weekday: 0 (Sunday) to 6 (Saturday)
         // Sine/cosine encoding maps this onto a circle of 7 steps
@@ -117,7 +117,7 @@ function startServer() {
         const hourSin = Math.sin((2 * Math.PI * hour) / 24);
         const hourCos = Math.cos((2 * Math.PI * hour) / 24);
 
-        // Month: 1 (January) to 12 (December) — getMonth() returns 0–11, so +1
+        // Month: 1 (January) to 12 (December) - getMonth() returns 0–11, so +1
         const month = date.getMonth() + 1;
 
         return {
@@ -171,7 +171,7 @@ function startServer() {
             try {
                 data = JSON.parse(message);
             }
-            catch { // non-JSON message — allow it to pass through without DB insertion
+            catch { // non-JSON message - allow it to pass through without DB insertion
                 return callback(null, true);
             }
 

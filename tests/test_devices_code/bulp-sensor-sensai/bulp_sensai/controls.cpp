@@ -7,10 +7,10 @@
 #include "controls.h"
 
 static bool          _buttonRawPressed      = false; // Raw (un-debounced) pin state from the last tick.
-static bool          _buttonStablePressed   = false; // Debounced stable state — changes only after BUTTON_DEBOUNCE_MS of stable raw input.
+static bool          _buttonStablePressed   = false; // Debounced stable state - changes only after BUTTON_DEBOUNCE_MS of stable raw input.
 static bool          _buttonLongPressFired  = false; // Prevents the long-press event from firing more than once per press.
 static unsigned long _buttonPressStartMs    = 0; // millis() timestamp of the last stable press-down edge.
-static unsigned long _buttonLastDebounceMs  = 0; // millis() timestamp of the last raw state change — used for debouncing.
+static unsigned long _buttonLastDebounceMs  = 0; // millis() timestamp of the last raw state change - used for debouncing.
 
 Task taskControls = TASK(CONTROL_UPDATE_INTERVAL_MS);
 

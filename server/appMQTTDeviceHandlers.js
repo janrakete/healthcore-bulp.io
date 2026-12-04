@@ -387,7 +387,7 @@ async function mqttDevicesAlert(data) {
 
 /**
  * =============================================================================================
- * Integration handlers — persistent state for external provider sync
+ * Integration handlers - persistent state for external provider sync
  * ==================================================================
  */
 

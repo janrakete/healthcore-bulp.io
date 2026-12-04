@@ -17,7 +17,7 @@ const rpcPending = {}; // Pending MQTT-RPC calls: callID -> { resolve, reject, t
  * Starts the integrations bridge.
  * Connects to the MQTT broker, subscribes to "integrations/#", requests the initial device list,
  * and starts the periodic sync scheduler that polls external API providers.
- * No HTTP server is needed — this bridge communicates via MQTT only.
+ * No HTTP server is needed - this bridge communicates via MQTT only.
  * @async
  * @function startBridge
  */
@@ -220,7 +220,7 @@ async function startBridge() {
    *   2. Refreshes the access token via the provider converter.
    *   3. Persists the new token to the server (via MQTT-RPC).
    *   4. Pulls the latest events from the provider converter.
-   *   5. Emits device values via server/devices/values/get (device already exists — no create needed).
+   *   5. Emits device values via server/devices/values/get (device already exists - no create needed).
    *   6. Records the sync run outcome.
    */
   let syncRunning = false; // guard to prevent overlapping sync cycles
@@ -256,7 +256,7 @@ async function startBridge() {
     for (const [deviceUUID, device] of bridgeStatus.devicesRegisteredAtServer.entries()) {
       const account = accountMap.get(deviceUUID); // look up credentials by device UUID = accountID
       if (!account) {
-        common.conLog("Integrations: No credentials for device " + deviceUUID + " — skipping (add account via API)", "yel");
+        common.conLog("Integrations: No credentials for device " + deviceUUID + " - skipping (add account via API)", "yel");
         continue;
       }
 
