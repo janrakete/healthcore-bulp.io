@@ -53,9 +53,9 @@ The handler dispatches `server/devices/values/get` to `mqttDevicesValuesGet`. It
 
 For a registered device with values:
 
-- It sends one `device_value` event to the scenario engine for each property.
+- It sends one `device_value` event to `scenarioEngine` for each property.
 - For the `battery` property, it also sends a `battery_low` event.
-- It passes the complete message to `AlertsEngine.deviceValuesHandle` for alert evaluation.
+- It passes the complete message to `alertsEngine.deviceValuesHandle` for alert evaluation.
 
 These consumers are independent branches from the same incoming message. Reports are not generated synchronously for each value; they use persisted data later.
 
@@ -63,7 +63,7 @@ The handler publishes a response on `<bridge>/devices/values/get/response`. If t
 
 ### 5. Scenarios can react to the value event
 
-[`libs/ScenarioEngine.js`](./libs/ScenarioEngine.js) resolves the device's database ID and assignment context, then looks up enabled scenarios with triggers for that device and event type. A matching `device_value` or `battery_low` trigger can run configured actions:
+[`libs/scenarios/ScenarioEngine.js`](./libs/scenarios/ScenarioEngine.js) resolves the device's database ID and assignment context, then looks up enabled scenarios with triggers for that device and event type. [`scenarioTriggers.js`](./libs/scenarios/scenarioTriggers.js) checks the event, context, and trigger conditions. A matching `device_value` or `battery_low` trigger can run configured actions from [`scenarioActions.js`](./libs/scenarios/scenarioActions.js):
 
 - `set_device_value` publishes a write command to `<bridge>/devices/values/set`. The bridge handles the write and may later publish another value message.
 - `notification` creates an alert from the scenario action.
@@ -74,19 +74,23 @@ The scenario API in [`routes/scenarios.js`](./routes/scenarios.js) manages scena
 
 ### 6. Alerts evaluate rules; device groups define some rule scopes
 
-When alerts are enabled, [`libs/AlertsEngine.js`](./libs/AlertsEngine.js) evaluates configured rules for each property in the message. Matching rules can create or update an alert and its signal records. A newly opened or changed alert can itself become an `alert_opened` or `alert_updated` event for the scenario engine. The [`routes/alerts.js`](./routes/alerts.js) API provides alert listing, statistics, details, and status updates.
+When alerts are enabled, [`libs/alerts/AlertsEngine.js`](./libs/alerts/AlertsEngine.js) evaluates configured rules for each property in the message. [`rules/ruleLoader.js`](./libs/alerts/rules/ruleLoader.js) loads matching rules and their device context; the relevant rule evaluator checks the condition. [`AlertStore.js`](./libs/alerts/AlertStore.js) creates or updates the alert and stores its supporting signals. Opened, changed, and resolved alerts can become `alert_opened`, `alert_updated`, or `alert_resolved` events for the scenario engine through [`alertScenarioEvents.js`](./libs/alerts/alertScenarioEvents.js). The [`routes/alerts.js`](./routes/alerts.js) API provides alert listing, statistics, details, and status updates.
 
-Device groups are configured separately from incoming value messages. [`routes/devices-groups.js`](./routes/devices-groups.js) creates groups and manages their device memberships. Alert rules can use a group as their scope; the Alerts Engine reads the group's member device IDs when evaluating group-scoped rules. Inactivity rules are evaluated on a timer because silence produces no incoming message. Group membership therefore affects the scope of matching alert rules; it does not rewrite or duplicate the measurement itself.
+Device groups are configured separately from incoming value messages. [`routes/devices-groups.js`](./routes/devices-groups.js) creates groups and manages their device memberships. Inactivity alert rules can use a group as their shared scope; the inactivity evaluator reads that group's member device IDs. Other value-based rules are evaluated against the current device context. Inactivity rules are evaluated once per minute because silence produces no incoming message. Group membership therefore affects inactivity evaluation; it does not rewrite or duplicate the measurement itself.
 
-### 7. Reports and the report-writing assistant use accumulated data
+### 7. Reports use accumulated readings and alerts
 
-Reports are generated on the configured schedule or through `POST /reports/generate`, not once for every MQTT message. [`libs/ReportingEngineService.js`](./libs/ReportingEngineService.js) selects persisted `mqtt_devices_values` readings for the chosen time window and devices assigned to each individual, then builds report facts that include relevant alerts and inactivity findings. For group-scoped inactivity findings, those facts include the group scope and its member devices.
+Reports are generated on the configured schedule or through `POST /reports/generate`, not once for every MQTT message. [`libs/reporting/ReportService.js`](./libs/reporting/ReportService.js) coordinates report generation. [`reportData.js`](./libs/reporting/reportData.js) selects persisted `mqtt_devices_values` readings for the chosen time window and devices assigned to each individual. [`ReportFactsBuilder.js`](./libs/reporting/ReportFactsBuilder.js) builds deterministic report facts, including relevant alerts and inactivity findings. For group-scoped inactivity findings, those facts include the group scope and its member devices.
 
-If there are readings and the reporting engine is available, [`libs/ReportingEngine.js`](./libs/ReportingEngine.js) passes those facts to the configured local language model to write a concise care report. The generated text and facts are stored in `reporting_reports`; [`routes/reports.js`](./routes/reports.js) provides report generation and retrieval.
+If there are readings and the LLM engine is available, [`libs/llm/LlmEngine.js`](./libs/llm/LlmEngine.js) generates the report text from those facts. The generated text and facts are stored in `reporting_reports`; [`routes/reports.js`](./routes/reports.js) provides report generation and retrieval. The LLM is initialized when reporting or the assistant is enabled; scheduled report generation runs only when reporting is enabled.
 
-There is no separate assistant route or assistant service in the current code. The assistant-related behavior is the reporting model's prompt, which frames the model as a nursing-assistant AI. It works on the accumulated report facts; it is not called directly by each device-value message.
+### 8. The assistant API reads alerts or report facts on demand
 
-### 8. Clients can query persisted measurements through the API
+The assistant is a separate, request-driven API; it is not invoked automatically by each device-value message. A client sends `POST /assistant/chat` with an `agentID` and agent-specific input. [`routes/assistant.js`](./routes/assistant.js) validates the request, checks that `CONF_apiKey` and `CONF_assistantEnabled` are configured, and invokes the assistant service.
+
+[`assistant/assistantServiceCreate.js`](./assistant/assistantServiceCreate.js) registers the built-in `alert-explainer` and `daily-summary` agents and their read-only tools. [`AssistantService.js`](./assistant/AssistantService.js) enforces agent and tool permissions; [`ModelProvider.js`](./assistant/ModelProvider.js) connects agents to the shared local LLM engine. The alert agent reads an alert and its signals; the daily-summary agent builds report facts for one individual and a bounded period. The response includes the answer and its source facts.
+
+### 9. Clients can query persisted measurements through the API
 
 [`routes/data.js`](./routes/data.js) provides the generic `GET /data/:table` endpoint. If `mqtt_devices_values` is included in `CONF_tablesAllowedForAPI`, clients can query its rows through the server API, subject to the configured result limit. For example:
 
@@ -102,11 +106,27 @@ The route returns matching rows in its `results` array. API authentication and o
 - [`../broker/app.js`](../broker/app.js) — MQTT transport, `mqtt_history`, and `mqtt_devices_values` persistence.
 - [`app.js`](./app.js) — server MQTT subscription, JSON parsing, and pending `callID` handling.
 - [`appMQTTDeviceHandlers.js`](./appMQTTDeviceHandlers.js) — topic dispatch, device validation, scenario events, alert evaluation, and bridge response.
-- [`libs/ScenarioEngine.js`](./libs/ScenarioEngine.js) — evaluates scenario events and runs configured actions.
-- [`libs/AlertsEngine.js`](./libs/AlertsEngine.js) — evaluates device values and alert rules.
-- [`routes/devices-groups.js`](./routes/devices-groups.js) — manages device groups and membership used by group-scoped alert rules.
+- [`libs/scenarios/ScenarioEngine.js`](./libs/scenarios/ScenarioEngine.js), [`scenarioTriggers.js`](./libs/scenarios/scenarioTriggers.js), and [`scenarioActions.js`](./libs/scenarios/scenarioActions.js) — evaluate scenario events and run configured actions.
+- [`libs/alerts/AlertsEngine.js`](./libs/alerts/AlertsEngine.js), [`AlertStore.js`](./libs/alerts/AlertStore.js), and [`libs/alerts/rules/`](./libs/alerts/rules/) — evaluate alert rules, persist alerts and signals, and emit alert lifecycle events.
+- [`routes/devices-groups.js`](./routes/devices-groups.js) — manages device groups and membership used by inactivity alert scopes and report context.
 - [`routes/data.js`](./routes/data.js) — exposes configured database tables through the data API.
-- [`libs/ReportingEngineService.js`](./libs/ReportingEngineService.js) and [`libs/ReportingEngine.js`](./libs/ReportingEngine.js) — build report facts from accumulated readings and alerts, then generate report text with the local language model.
+- [`libs/reporting/ReportService.js`](./libs/reporting/ReportService.js), [`reportData.js`](./libs/reporting/reportData.js), and [`ReportFactsBuilder.js`](./libs/reporting/ReportFactsBuilder.js) — build report facts from accumulated readings and alerts.
+- [`libs/llm/LlmEngine.js`](./libs/llm/LlmEngine.js) — provides local model generation for reports and assistants.
 - [`routes/reports.js`](./routes/reports.js) — starts report generation and returns stored reports.
+- [`routes/assistant.js`](./routes/assistant.js) and [`assistant/`](./assistant/) — provide the request-driven assistant API and its agents, tools, permissions, and model adapter.
 
 See the [project README](../README.md) for setup instructions and the [manual test plan](../tests/manual.md) for end-to-end checks with real devices.
+
+## Subdirectory READMEs
+
+The component READMEs describe their internal flows and file roles:
+
+- [`assistant/README.md`](./assistant/README.md) — assistant and agent concepts, API flow, permissions, built-in agents, and how to add an agent.
+- [`libs/alerts/README.md`](./libs/alerts/README.md) and [`libs/alerts/rules/README.md`](./libs/alerts/rules/README.md) — alert lifecycle, persistence, rule loading, and evaluators.
+- [`libs/database/README.md`](./libs/database/README.md) — migration loading, validation, transactions, and migration module format.
+- [`libs/integrations/README.md`](./libs/integrations/README.md) — external account credentials and synchronization helpers.
+- [`libs/llm/README.md`](./libs/llm/README.md) — local model initialization and text generation shared by reports and assistants.
+- [`libs/plexus/README.md`](./libs/plexus/README.md) — Plexus WebSocket client lifecycle and supported requests.
+- [`libs/push/README.md`](./libs/push/README.md) — Firebase push delivery and invalid-token cleanup.
+- [`libs/reporting/README.md`](./libs/reporting/README.md) — report data, deterministic facts, optional LLM summary, and persistence.
+- [`libs/scenarios/README.md`](./libs/scenarios/README.md) — event selection, trigger evaluation, cooldowns, and action execution.
