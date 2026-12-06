@@ -17,7 +17,7 @@ enum ControlEvent {
   CONTROL_EVENT_BUTTON_LONG_PRESS   // Button held for >= BUTTON_LONG_PRESS_MS (fires once per press)
 };
 
-extern Task taskControls; // Scheduler task — drives the debounce state machine at CONTROL_UPDATE_INTERVAL_MS.
+extern Task taskControls; // Scheduler task - drives the debounce state machine at CONTROL_UPDATE_INTERVAL_MS.
 
 void controlsInit(); // Configures PIN_BUTTON and seeds the debounce state from the current pin level.
 

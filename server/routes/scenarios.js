@@ -523,7 +523,7 @@ router.post("/", async function (request, response) {
 
                     const scenarioID = result.lastInsertRowid;
 
-                    for (const trigger of payload.triggers) { // Insert triggers — translate uuid+bridge → numeric deviceID
+                    for (const trigger of payload.triggers) { // Insert triggers - translate uuid+bridge → numeric deviceID
                         const triggerUUID   = trigger.uuid || null;
                         const triggerBridge = trigger.bridge || null;
                         const deviceID      = (triggerUUID && triggerBridge) ? common.deviceGetIDByUUID(triggerUUID, triggerBridge) : null;
@@ -539,7 +539,7 @@ router.post("/", async function (request, response) {
                         );
                     }
 
-                    for (const action of normalizedActionsResult.actions) { // Insert actions — translate uuid+bridge → numeric deviceID
+                    for (const action of normalizedActionsResult.actions) { // Insert actions - translate uuid+bridge → numeric deviceID
                         const actionUUID   = action.uuid || null;
                         const actionBridge = action.bridge || null;
                         const deviceID     = (actionUUID && actionBridge) ? common.deviceGetIDByUUID(actionUUID, actionBridge) : null;
@@ -730,7 +730,7 @@ router.patch("/:scenarioID", async function (request, response) {
         if (payload.triggers) {  // Update triggers if provided
           database.prepare("DELETE FROM scenarios_triggers WHERE scenarioID = ?").run(scenarioID); // Delete existing triggers
 
-          const insertTrigger = database.prepare("INSERT INTO scenarios_triggers (scenarioID, type, deviceID, property, operator, value, valueType) VALUES (?, ?, ?, ?, ?, ?, ?)"); // Insert new triggers — translate uuid+bridge → numeric deviceID
+          const insertTrigger = database.prepare("INSERT INTO scenarios_triggers (scenarioID, type, deviceID, property, operator, value, valueType) VALUES (?, ?, ?, ?, ?, ?, ?)"); // Insert new triggers - translate uuid+bridge → numeric deviceID
 
           for (const trigger of payload.triggers) {
             const triggerUUID   = trigger.uuid || null;
@@ -751,7 +751,7 @@ router.patch("/:scenarioID", async function (request, response) {
 
           database.prepare("DELETE FROM scenarios_actions WHERE scenarioID = ?").run(scenarioID); // Delete existing actions
 
-          const insertAction = database.prepare("INSERT INTO scenarios_actions (scenarioID, type, deviceID, property, value, valueType, delay) VALUES (?, ?, ?, ?, ?, ?, ?)"); // Insert new actions — translate uuid+bridge → numeric deviceID
+          const insertAction = database.prepare("INSERT INTO scenarios_actions (scenarioID, type, deviceID, property, value, valueType, delay) VALUES (?, ?, ?, ?, ?, ?, ?)"); // Insert new actions - translate uuid+bridge → numeric deviceID
 
                     for (const action of normalizedActionsResult.actions) {
             const actionUUID   = action.uuid || null;
@@ -895,7 +895,7 @@ router.post("/:scenarioID/execute", async function (request, response) {
     try {
         const scenario = await database.prepare("SELECT * FROM scenarios WHERE scenarioID = ?").get(scenarioID);
         if (scenario) {
-            await global.scenarios.executeScenarioActionsManually(scenarioID);
+            await global.scenarioEngine.executeScenarioActionsManually(scenarioID);
 
             data.status = "ok";
             common.conLog("Server route 'Scenarios': POST Request: execute actions for scenario '" + scenarioID + "'", "gre");

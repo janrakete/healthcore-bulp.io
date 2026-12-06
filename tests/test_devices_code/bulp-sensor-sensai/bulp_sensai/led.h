@@ -21,7 +21,7 @@ enum LedState {
   LED_ERROR 
 };
 
-extern Task taskLedBlink; // Scheduler task — drives the blink toggle at LED_BLINK_INTERVAL_MS. Must be ticked by the main loop via taskUpdate(&taskLedBlink).
+extern Task taskLedBlink; // Scheduler task - drives the blink toggle at LED_BLINK_INTERVAL_MS. Must be ticked by the main loop via taskUpdate(&taskLedBlink).
 
 void ledInit(); // Initialises the NeoPixel hardware.
 

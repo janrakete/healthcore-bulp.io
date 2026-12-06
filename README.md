@@ -8,11 +8,13 @@ Welcome to Healthcore❗️
 
 But wait: **what the hell is Healthcore**❓
 
+![alt text](intro.png "Healthcore simple intro image")
+
 Healthcore is an **open software and hardware architecture for healthcare devices**. With Healthcore, devices from any manufacturer can communicate with each other and any interface through a variety of protocols and APIs. In this way, Healthcore centrally captures a person's **condition in many different ways**, reacts automatically to changes in their environment, and optionally informs caregivers, nurses or family members. 
 
 Healthcore **standardizes** the data from various devices, processes scenarios, and triggers actions. A simple API allows interfaces such as apps to visualize the device data.
 
-Healthcore can **run on any hardware** — a Raspberry Pi, a PC, or any other device with a Linux system or Windows. The choice is yours.
+Healthcore can **run on any hardware** - a Raspberry Pi, a PC, or any other device with a Linux system or Windows. The choice is yours.
 
 Just imagine something like Home Assistant or OpenHAB, but specialized for healthcare. **That’s exactly what this is**.
 
@@ -34,7 +36,6 @@ So let’s democratize and de-monopolize the healthcare sector. Make healthcare 
 - 💻 [Installation (software)](#-installation-software)
 - 🔐 [Security](#-security)
 - 🔌 [API communication](#-api-communication)
-- 📈 [Healthcheck](#-healthcheck)
 - 🧩 [Own converters](#-own-converters)
 - 💓 [External data via APIs](#-external-data-via-apis)
 - 🤖 [Using an LLM for reports](#-using-an-llm-for-reports)
@@ -92,10 +93,10 @@ If your sensor is already supported, you can skip this step.
 
 ### 5. Download an LLM and configure it
 1. Download a GGUF instruct model (filename should contain `Instruct`).
-2. Put the model file in `server/libs/ReportingEngine-models/`.
+2. Put the model file in `server/libs/llm/models/`.
 3. Add model name to `.env.local`:
 ```dotenv
-CONF_reportingEngineModel=YourModelName-Instruct.gguf
+CONF_llmEngineModel=YourModelName-Instruct.gguf
 ```
 
 ### 6. Start Healthcore services
@@ -150,13 +151,13 @@ curl http://localhost:9998/reports
 Let’s take a look at the **architecture**:
 ![alt text](architecture.png "Healthcore architecture")
 
-In the middle — that’s the Healthcore. The Healthcore consists of several Node.js servers with different tasks. The Node.js servers communicate with each other via MQTT. The most important thing is that there is a separate bridge for each protocol, which standardizes the incoming and outgoing data of the devices. Healthcore supports the following protocols:
+In the middle - that’s the Healthcore. The Healthcore consists of several Node.js servers with different tasks. The Node.js servers communicate with each other via MQTT. The most important thing is that there is a separate bridge for each protocol, which standardizes the incoming and outgoing data of the devices. Healthcore supports the following protocols:
 - Bluetooth
 - ZigBee
 - LoRa P2P
 - HTTP
 - External APIs (Google Health, Garmin Health, …)
-- Matter (Wi-Fi, Ethernet, and Thread devices; requires a Thread Border Router for Thread devices)
+- Matter (Wi-Fi, Ethernet, Thread - is planned)
 
 And now the best part: you can **add your own devices to the Healthcore**! Each bridge includes a list of classes for devices. So you can handle the data transformation with simple JavaScript in a class for your device (= very cool). 
 
@@ -174,7 +175,8 @@ Healthcore keeps three independent concepts separate:
 ├── server/                # Server
 │   ├── routes/            # Routes for communication Interface via SSE ↔ Server ↔ Interface via API 
 │   ├── middleware/        # Middleware features 
-│   └── libs/              # Additionally libraries
+│   ├── assistant/         # Assistant framework 
+│   └── libs/              # Engines and services, grouped by area
 ├── bridge-bluetooth/      # Bluetooth ↔ MQTT bridge
 │   └── converters/        # Common and own converters
 ├── bridge-zigbee/         # ZigBee ↔ MQTT bridge
@@ -188,7 +190,6 @@ Healthcore keeps three independent concepts separate:
 ├── bridge-integrations/   # External API providers ↔ MQTT bridge (Google Health, Garmin, …)
 │   └── converters/        # Provider converters
 ├── tests/                 # Jest tests, manual tests and example device firmware
-├── healthcheck/           # Healthcheck (see below)
 ```
 
 > [!NOTE]  
@@ -384,20 +385,6 @@ await fetch(API + "/devices/matter/" + uuid, {
 
 If you need to find the IP address of the server on the local network: The Healthcore server uses a Bonjour service to make itself known on the network. The default identifier is “healthcore”, but it can be customized in the `.env` file with `CONF_serverIDBonjour`.
 
-## 📈 Healthcheck
-Healthcore has an integrated dashboard (= Healthcheck) to view the status of the system and to display several data from the APIs.
-
-How to start Healthcheck:
-```bash
-node healthcheck/app.js
-```
-
-Then open a browser und type:  
-```bash
-http://localhost:9990
-```
-9990 is the standard port Healthcheck and localhost the standard base URL, configured in `.env` - overwrite it in `.env.local` if you want. If you also want to call the Healthcheck from another client in the same network, please use the IP that is displayed in the console after start. 
-
 ## 🧩 Own converters
 The **own converters** subsystem lets you transform raw device data (e.g., binary BLE characteristic values) into structured JSON properties that your interface (i.e. your app) can use. Each bridge (Bluetooth, ZigBee, LoRa, HTTP) has its own `converters/` folder with individual converter classes extending a shared `ConverterStandard` base. 
 
@@ -567,7 +554,7 @@ The device's "Device ID" must match the "Account ID" stored in the `integrations
 
 To encrypt the tokens stored in the database:
 
-1. Define a secret key in `.env.local` using the variable `CONF_credentialEngineSecret`
+1. Define a secret key in `.env.local` using the variable `CONF_integrationAccountsSecret`
 
 2. Encrypt the tokens using **AES-256-GCM** and the configured secret key.
 
@@ -576,13 +563,36 @@ To encrypt the tokens stored in the database:
 ## 🤖 Using an LLM for reports
 To generate reports for each person and the rooms they live in using a local LLM, download a free GGUF model (for example from https://huggingface.co/mradermacher/models?search=instruct). Make sure the filename contains **`Instruct`**, as these models are optimized for instruction-following tasks.
 
-Copy the downloaded model into the `/libs/ReportingEngine-models` directory.
+Copy the downloaded model into the `server/libs/llm/models` directory.
 
-Then update the `.env.local` file and set the `CONF_reportingEngineModel` variable to the name of the downloaded model file (i.e. "HARC-Qwen2.5-7B-Instruct.Q4_K_M.gguf").
+Then update the `.env.local` file and set the `CONF_llmEngineModel` variable to the name of the downloaded model file (i.e. "HARC-Qwen2.5-7B-Instruct.Q4_K_M.gguf").
 
 You can now generate and access reports through the following API endpoints:
 * `/reports/generate`
 * `/reports`
+
+### Internal agent foundation
+There is a lightweight, internal foundation for registering AI agents and the tools they may call. An agent declares its required permissions and tool IDs. Enable the assistant (the API feature that runs these agents) by setting `CONF_assistantEnabled=true` in `.env.local` and configure `CONF_llmEngineModel` with a local GGUF model (see above). The assistant requires `CONF_apiKey` to be set. The API key grants server-wide access; user-specific authorization is not implemented, so this endpoint is intended for trusted clients only.
+
+You can use the authenticated `POST /assistant/chat` endpoint to call an agent:
+
+```json
+{
+  "agentID": "alert-explainer",
+  "input": {
+    "alertID": 42,
+    "question": "Why was this alert created?"
+  }
+}
+```
+
+Responses include the generated answer and the source facts. Alert and individual IDs must be positive JSON integers, not strings. Please review the facts rather than relying solely on model output. The built-in agents currently cannot modify alerts, devices, scenarios, or stored reports.
+
+Assistant route errors return HTTP 400 with `{ "status": "error", "error": "..." }`. Authentication errors are handled separately.
+
+For an overview of how the assistant files work together, see [server/assistant/README.md](server/assistant/README.md).
+
+To add an agent, implement it under `server/assistant/agents/` and register its definition in `server/assistant/assistantServiceCreate.js`. Declare its tools and all required permissions, including those needed by the tools, and provide `normalizeInput(input)`, returning `{ input: normalizedInput }` or `{ error: message }`.
 
 ## 🔎 Testing
 You can test Healthcore in two different ways: automated tests and manual tests.
@@ -598,7 +608,7 @@ npm test
 That's it. If something breaks, you'll know immediately.
 
 ### Manual tests
-Some things simply can't be automated — real Bluetooth adapters, physical ZigBee devices, push notifications on actual phones, network resilience, and end-to-end flows through the entire system. That's where the manual test plan comes in.
+Some things simply can't be automated - real Bluetooth adapters, physical ZigBee devices, push notifications on actual phones, network resilience, and end-to-end flows through the entire system. That's where the manual test plan comes in.
 
 The full manual test plan is documented in [`tests/MANUAL.md`](tests/MANUAL.md).
 

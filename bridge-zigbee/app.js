@@ -280,7 +280,7 @@ async function startBridgeAndServer() {
   /**
    * Starts the unified device maintenance loop that periodically performs ZigBee housekeeping
    * tasks sequentially in a single interval:
-   *   1. Watchdog check (in-memory only) — alerts on unresponsive devices
+   *   1. Watchdog check (in-memory only) - alerts on unresponsive devices
    *   2. Signal strength polling for all connected mains-powered devices (LQI → normalized 0–100 %)
    */
   function deviceMaintenanceStart() {
@@ -304,7 +304,7 @@ async function startBridgeAndServer() {
         for (const device of bridgeStatus.devicesConnected.values()) {
           const lastSeen = bridgeStatus.deviceLastSeen.get(device.uuid);
 
-          if (lastSeen === undefined) { // device just connected, no data yet — skip until first data arrives
+          if (lastSeen === undefined) { // device just connected, no data yet - skip until first data arrives
             continue;
           }
 
@@ -501,7 +501,7 @@ async function startBridgeAndServer() {
         await zigBee.stop();
       }
       catch (error) {
-        // Ignore stop errors during reconnect — adapter may already be disconnected
+        // Ignore stop errors during reconnect - adapter may already be disconnected
       }
       await zigBeeStart(true);
     }, delay);
@@ -615,7 +615,7 @@ async function startBridgeAndServer() {
 
       const uuid = data.device.ieeeAddr;
 
-      deviceUpdateLastSeen(uuid);  // Update last-seen timestamp — device just announced, so it's alive
+      deviceUpdateLastSeen(uuid);  // Update last-seen timestamp - device just announced, so it's alive
       
       let device = deviceFindByID(uuid, bridgeStatus.devicesRegisteredAtServer); // search device in map of registered devices
       if (device) { // if device is in array of registered devices, add to array connected devices

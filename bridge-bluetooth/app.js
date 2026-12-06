@@ -184,7 +184,7 @@ async function startBridgeAndServer() {
         if (error) {
           common.conLog("Bluetooth: Error while connecting to device:", "red");
           common.conLog(error, "std", false);
-          bridgeStatus.devicesConnecting.delete(device.uuid); // connection failed — remove from connecting guard
+          bridgeStatus.devicesConnecting.delete(device.uuid); // connection failed - remove from connecting guard
         }
         else {
           deviceRaw.once("disconnect", function (error) { // if device is connect, set event handler for disconnecting
@@ -234,7 +234,7 @@ async function startBridgeAndServer() {
                 if (servicesRemaining > 0) {
                   return; // still waiting for other services
                 }
-                device.deviceConverter = convertersList.find(device.productName); // When all characteristics discovered —  get converter for device from list of converters and subscribe
+                device.deviceConverter = convertersList.find(device.productName); // When all characteristics discovered -  get converter for device from list of converters and subscribe
 
                 common.conLog("Bluetooth: Looking up converter for productName: '" + device.productName + "'", "yel");
 
@@ -353,7 +353,7 @@ async function startBridgeAndServer() {
 
                 device.deviceRaw = deviceRaw; // save device object for later use
                 bridgeStatus.devicesConnected.set(device.uuid, device); // add device to map of connected devices
-                bridgeStatus.devicesConnecting.delete(device.uuid); // connection complete — remove from connecting guard
+                bridgeStatus.devicesConnecting.delete(device.uuid); // connection complete - remove from connecting guard
                 deviceUpdateLastSeen(device.uuid); // initialize watchdog timestamp on connect
               }
 
@@ -438,7 +438,7 @@ async function startBridgeAndServer() {
   /**
    * Starts the unified device maintenance loop that periodically performs all BLE housekeeping
    * tasks sequentially in a single interval to avoid overlapping BLE operations:
-   *   1. Watchdog check (in-memory only) — alerts on unresponsive devices
+   *   1. Watchdog check (in-memory only) - alerts on unresponsive devices
    *   2. Signal strength polling for all connected devices (RSSI → normalized 0–100 %)
    *   3. Background scan for registered but disconnected devices
    */
@@ -463,7 +463,7 @@ async function startBridgeAndServer() {
         for (const device of bridgeStatus.devicesConnected.values()) {
           const lastSeen = bridgeStatus.deviceLastSeen.get(device.uuid);
 
-          if (lastSeen === undefined) { // device just connected, no data yet — skip until first data arrives
+          if (lastSeen === undefined) { // device just connected, no data yet - skip until first data arrives
             continue;
           }
 

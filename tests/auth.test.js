@@ -4,7 +4,7 @@
  * Tests the auth middleware with different API key configurations.
  */
 
-// Mock config — loaded before any route modules
+// Mock config - loaded before any route modules
 jest.mock("../config", () => ({
   CONF_tablesAllowedForAPI:        ["individuals", "rooms", "users", "sos", "settings", "push_tokens", "alert_rules"],
   CONF_tablesMaxEntriesReturned:   500,

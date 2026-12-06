@@ -210,13 +210,13 @@ router.post("/generate", async function (request, response) {
             return common.sendResponse(response, data, "Server route 'Reports'", "POST Request");
         }
 
-        if (!global.reportingService || typeof global.reportingService.generateAndStoreReports !== "function") {
+        if (!global.reportService || typeof global.reportService.generateAndStoreReports !== "function") {
             data.status = "error";
-            data.error  = "Reporting Service is not initialized";
+            data.error  = "Report Service is not initialized";
             return common.sendResponse(response, data, "Server route 'Reports'", "POST Request");
         }
 
-        const results   = await global.reportingService.generateAndStoreReports(undefined, { language, startDateTime, endDateTime });
+        const results   = await global.reportService.generateAndStoreReports(undefined, { language, startDateTime, endDateTime });
         data.status     = "ok";
         data.results    = results;
     }

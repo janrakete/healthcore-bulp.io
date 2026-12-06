@@ -79,7 +79,7 @@ router.get("/", async function (request, response) {
             bridgeStatus.bridge = bridge;
             bridgeStatus.port   = port || null;
 
-            if (port) { // HTTP-based bridge — check status via /info endpoint
+            if (port) { // HTTP-based bridge - check status via /info endpoint
                 try { 
                     const controller    = new AbortController(); // Create an AbortController to handle timeouts
                     const timeoutID     = setTimeout(() => controller.abort(), appConfig.CONF_apiCallTimeoutMilliseconds);
@@ -97,7 +97,7 @@ router.get("/", async function (request, response) {
                     bridgeStatus.status = "offline";
                 }
             }
-            else { // MQTT-only bridge — use status tracked via LWT / online message
+            else { // MQTT-only bridge - use status tracked via LWT / online message
                 const bridgeKeyLower    = String(bridge || "").trim().toLowerCase();
                 const mqttBridgeStatus  = global.mqttBridgeStatus || {};
 

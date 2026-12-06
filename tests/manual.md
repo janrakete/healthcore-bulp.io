@@ -47,7 +47,7 @@ These tests require real hardware, running services, or the mobile app and canno
 | 23 | **Delayed scenario actions execute correctly** | Create a scenario with an action that has `delay: 5` (seconds). Trigger it and measure the time until the action's MQTT message is published. It should fire approximately 5 seconds after the trigger, not immediately. |
 | 24 | **Alerts detects unusual values** | With `CONF_alertsActive` enabled, send ~200 normal heartRate values (60–80) to build a baseline. Then send an extreme value (e.g. 250). Check the server logs, the `alerts` table, or the `/alerts` API for a new `AnomalyDetection` alert with `source = 'alerts_rule'`. |
 | 25 | **Alerts publishes MQTT event** | After triggering an unusual value (see above), subscribe to `server/alerts` with an MQTT client. Verify the published message contains the alertID, type and title. |
-| 26 | **Push notification cleans up invalid tokens** | Insert an invalid/expired FCM token into `push_tokens`. Trigger a push notification and verify the PushEngine removes the invalid token from the database after Firebase returns an error code like `messaging/invalid-registration-token`. |
+| 26 | **Push notification cleans up invalid tokens** | Insert an invalid/expired FCM token into `push_tokens`. Trigger a push notification and verify the PushService removes the invalid token from the database after Firebase returns an error code like `messaging/invalid-registration-token`. |
 
 ---
 
@@ -71,6 +71,7 @@ These tests require real hardware, running services, or the mobile app and canno
 | 33 | **Bluetooth battery monitoring & low-battery alert** | Connect a battery-powered BLE device (e.g. BangleJS2) and read its battery level. Verify that when the battery drops below `CONF_devicesBluetoothBatteryThresholdPercent`, an alert is triggered with a cooldown of `CONF_devicesBluetoothBatteryAlertCooldownHours`. |
 | 34 | **ZigBee battery monitoring & alert** | Connect a battery-powered ZigBee device (e.g. SONOFF SNZB-01P). When the reported battery level drops below `CONF_devicesZigBeeBatteryThresholdPercent`, verify an alert is generated with the configured cooldown (`CONF_devicesZigBeeBatteryAlertCooldownHours`). |
 | 35 | **ZigBee reporting interval works** | Connect a ZigBee sensor (e.g. VALLHORN motion sensor) and verify it sends periodic reports. The reporting interval is configured via `CONF_zigBeeReportingTimeout` and values should appear in `mqtt_devices_values` at regular intervals. |
+| 36 | **Assistant with local model** | Configure `CONF_assistantEnabled`, `CONF_apiKey`, and a local `CONF_llmEngineModel`. Send authenticated requests to both built-in agents using test data. Verify non-empty answers and source facts, including only alerts created in the requested daily-summary period. Repeat requests and check that model contexts do not accumulate. Request a period with more facts than the model context can hold and verify HTTP 413 suggests a shorter period instead of returning an incomplete answer. |
 
 ---
 
@@ -104,10 +105,9 @@ These tests require real hardware, running services, or the mobile app and canno
 
 ---
 
-## 8 - Healthcheck and Swagger
+## 8 - Swagger
 
 | # | Test | Explanation |
 |---|------|-------------|
-| 52 | **Healthcheck returns status of all processes** | Open `http://localhost:{CONF_portHealthcheck}/` in a browser. Start and stop several bridges, server and broker. See output in terminal. |
-| 53 | **Swagger UI loads** | Open `http://localhost:9998/api-docs` in a browser. The Swagger UI should render with all documented endpoints grouped by tag (Data, Devices, Scenarios, Alerts). Verify you can expand each endpoint and see its parameters, request body, and response schema. |
-| 54 | **Swagger JSON spec is valid** | Open `http://localhost:9998/swagger.json` and paste the output into [editor.swagger.io](https://editor.swagger.io). It should parse without errors and match the actually implemented routes. |
+| 52 | **Swagger UI loads** | Open `http://localhost:9998/api-docs` in a browser. The Swagger UI should render with all documented endpoints grouped by tag (Data, Devices, Scenarios, Alerts). Verify you can expand each endpoint and see its parameters, request body, and response schema. |
+| 53 | **Swagger JSON spec is valid** | Open `http://localhost:9998/swagger.json` and paste the output into [editor.swagger.io](https://editor.swagger.io). It should parse without errors and match the actually implemented routes. |

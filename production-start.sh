@@ -3,7 +3,7 @@
 # =============================================================================
 # Healthcore start script 
 # =============================================================================
-# Starts all microservices (bridges, broker, server, healthcheck) via PM2.
+# Starts all microservices (bridges, broker and server) via PM2.
 #
 # Supported platforms:
 #   - macOS / Linux: runs natively in bash
@@ -180,7 +180,7 @@ pm2 save
 # --- Step 7: Autostart (macOS / Linux only) ---------------------------------
 # "pm2 startup" generates a system init script (systemd, launchd, etc.)
 # so PM2 and its managed processes start automatically on boot.
-# Not needed on Windows — handled by pm2-windows-startup above.
+# Not needed on Windows - handled by pm2-windows-startup above.
 if [[ "$OSTYPE" != "msys" && "$OSTYPE" != "cygwin" ]]; then
   echo "🔄 Setting up autostart..."
   if systemctl is-enabled "pm2-$DEPLOY_USER" >/dev/null 2>&1; then

@@ -257,7 +257,7 @@ function createTestDatabase() {
 function setupGlobals(db) {
   global.database = db;
 
-  // Minimal common mock — conLog suppressed, sendResponse functional
+  // Minimal common mock - conLog suppressed, sendResponse functional
   global.common = {
     conLog: jest.fn(),
     randomHash: (length = 16) => {
@@ -325,6 +325,7 @@ function createTestApp() {
   const routesDevicesGroups = require("../server/routes/devices-groups");
   const routesAlerts = require("../server/routes/alerts");
   const routesReports = require("../server/routes/reports");
+  const routesAssistant = require("../server/routes/assistant");
 
   app.use("/data",      apiKeyAuth, routesData);
   app.use("/scenarios", apiKeyAuth, routesScenarios);
@@ -332,6 +333,7 @@ function createTestApp() {
   app.use("/devices-groups", apiKeyAuth, routesDevicesGroups);
   app.use("/alerts",    apiKeyAuth, routesAlerts);
   app.use("/reports",   apiKeyAuth, routesReports);
+  app.use("/assistant", apiKeyAuth, routesAssistant);
 
   return app;
 }
