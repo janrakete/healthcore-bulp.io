@@ -11,6 +11,23 @@ const path            = require("path");
 const { spawn }       = require("child_process");
 const extractZip      = require("extract-zip");
 
+// Local data that is not part of the repository. rsync neither overwrites nor deletes excluded paths.
+const UPDATE_EXCLUDES = [
+    ".git",
+    ".env.local",
+    "logs",
+    "node_modules",
+    "*.db",
+    "*.db-wal",
+    "*.db-shm",
+    "*.pem",
+    "push-firebase-admin.json",
+    "/bridge-matter/storage",
+    "/server/libs/llm/models"
+];
+
+let updateInProgress = false;
+
 /**
  * =============================================================================================
  * Helper functions
@@ -41,7 +58,7 @@ function runProcess(command, args, options = {}) {
 
 /**
  * Runs the update process by downloading the latest code from GitHub, extracting it, copying it to the server directory
- * while excluding certain files, and then restarting the server using a detached process. 
+ * while excluding certain files, recording the installed commit, and then restarting the server using a detached process. 
  * @param {string} latestCommit 
  * @returns {Promise<void>}
  */
@@ -83,27 +100,20 @@ async function updateRunAndRestart(latestCommit) {
             await extractZip(zipPath, { dir: unzipDir }); // Extract the ZIP file to the temporary directory
 
             const extractedFolder   = path.join(unzipDir, repoMeta.repo + "-" + repoMeta.branch);
-            const databaseFileName  = path.basename("../healthcore_database.db").trim();
-            const rsyncArgs = [
+            const rsyncArgs         = [
                 "-a",
                 "--delete",
-                "--exclude", ".git",
-                "--exclude", ".env.local",
-                "--exclude", "logs",
-                "--exclude", "node_modules",
-                "--exclude", "*.db",
+                ...UPDATE_EXCLUDES.flatMap((pattern) => ["--exclude", pattern]),
                 extractedFolder + "/",
                 rootPath + "/"
             ];
-
-            if (databaseFileName && databaseFileName !== "." && databaseFileName !== "..") { // Exclude the database file if it's specified and valid
-                 rsyncArgs.splice(rsyncArgs.length - 2, 0, "--exclude", databaseFileName);
-            }
 
             await runProcess("rsync", rsyncArgs, { cwd: rootPath, stdio: "ignore" });
 
             const startScript = path.join(rootPath, "production-start.sh");
             await runProcess("chmod", ["+x", startScript], { cwd: rootPath, stdio: "ignore" });
+
+            database.prepare("INSERT INTO update_history (migrationID, type) VALUES (?, 'commit')").run(latestCommit);
 
             const restartLogPath = path.join(rootPath, "logs", "update-restart-" + Date.now() + ".log");
             spawn("nohup", [ "bash", "-c", `sleep 2 && cd "${rootPath}" && ./production-start.sh >> "${restartLogPath}" 2>&1 &`], { cwd: rootPath, detached: true, stdio: "ignore"}).unref(); // Start the restart process in a detached child process that runs independently of the main server process, allowing it to continue even if the main process exits during the update.
@@ -183,7 +193,7 @@ router.get("/info", async function (request, response) {
  * /update/install:
  *   post:
  *     summary: Install the latest code from GitHub
- *     description: This endpoint initiates the installation of the latest update by pulling the latest code from GitHub and restarting all services. It should only be called if an update is available.
+ *     description: This endpoint initiates the installation of the latest update by pulling the latest code from GitHub and restarting all services. It should only be called if an update is available. Local data is kept. The new commit is only recorded after the files have been copied successfully.
  *     tags:
  *       - Update
  *     responses:
@@ -201,7 +211,7 @@ router.get("/info", async function (request, response) {
  *                   type: string
  *                   example: "Update installation started"
  *       "400":
- *         description: Bad request, e.g. if no update is available.
+ *         description: Bad request, e.g. if an update is already in progress.
  *         content:
  *           application/json:
  *             schema:
@@ -245,14 +255,22 @@ router.post("/install", async function (request, response) {
         if (data.updateAvailable === false) {
             common.sendResponse(response, data, "Server route 'Update'", "POST request install update");
         }
+        else if (updateInProgress) {
+            data.status = "error";
+            data.error  = "An update is already in progress";
+            common.sendResponse(response, data, "Server route 'Update'", "POST request install update");
+        }
         else {
+            updateInProgress = true;
             common.sendResponse(response, data, "Server route 'Update'", "POST request install update");
 
-            database.prepare("INSERT INTO update_history (migrationID, type) VALUES (?, 'commit')").run(data.latestCommit);
- 
-            updateRunAndRestart(data.latestCommit).catch((error) => {
-                common.conLog("Server route 'Update': Detached update failed: " + error.message, "red");
-            });
+            updateRunAndRestart(data.latestCommit)
+                .catch((error) => {
+                    common.conLog("Server route 'Update': Detached update failed: " + error.message, "red");
+                })
+                .finally(() => {
+                    updateInProgress = false;
+                });
 
             return;
         }

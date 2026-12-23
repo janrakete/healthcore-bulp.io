@@ -309,7 +309,7 @@ http://localhost:9998/api-docs/
 - ```/scenarios:``` Scenario routes let you create, manage, and execute automation logic made of triggers and actions
 - ```/alerts:``` Alert routes expose alert lists, statistics, single-alert lookup, and status updates
 - ```/reports:``` Report routes return stored reports and trigger manual report generation for a selected time range
-- ```/update:``` Update routes check for newer versions and install the latest code from the repository
+- ```/update:``` Update routes check for newer versions and install the latest code from the repository. An update keeps local data: databases, `.env.local`, certificates, the Firebase key, Matter pairings (`bridge-matter/storage`), LLM models (`server/libs/llm/models`) and logs
  
 ### Example for using ZigBee device:
 ```js
