@@ -94,14 +94,14 @@ These tests require real hardware, running services, or the mobile app and canno
 
 | # | Test | Explanation |
 |---|------|-------------|
-| 44 | **Full system startup** | Run `./production-start.sh` (or `pm2 start production.config.js`) and verify that all processes launch: broker on port 9999, server on 9998, and all configured bridges on their respective ports. Check logs for "online" status messages. |
+| 44 | **Full system startup** | Configure production security in `.env.local` as documented in the README, then run `./production-start.sh` (or `pm2 start production.config.js`). Verify all configured processes launch and check logs for "online" status messages. Repeat with an invalid API key or TLS path and verify startup fails before existing PM2 processes are stopped. |
 | 45 | **MQTT broker accepts authenticated connections** | Set `CONF_brokerUsername` and `CONF_brokerPassword` in `.env.local`, restart the broker, and try connecting with `mosquitto_sub -u <user> -P <pass> -t "#"`. Valid credentials should connect successfully and show published messages. |
 | 46 | **MQTT broker rejects wrong credentials** | With broker authentication enabled, attempt to connect using incorrect credentials. The broker should reject the connection with return code 4 (bad credentials) and log the failed attempt. |
 | 47 | **MQTT TLS encryption works** | Set `CONF_tlsPath` to a directory containing `cert.pem` and `key.pem`, restart the broker. Connect using `mqtts://` protocol and verify the encrypted connection succeeds. Plain `mqtt://` connections should be refused. |
 | 48 | **HTTPS server with TLS certificates** | With `CONF_tlsPath` configured, restart the server. Open `https://localhost:9998/info` in a browser or curl. Verify the TLS certificate is served correctly and HTTP responses work over HTTPS. |
 | 49 | **MQTT persistence: messages saved to mqtt_history** | Send any MQTT message while the broker is running, then query the SQLite database: `SELECT * FROM mqtt_history ORDER BY historyID DESC LIMIT 5`. Every published message should have a corresponding row with topic, message, and timestamp. |
 | 50 | **Bonjour/mDNS service published** | Start the server and use a Bonjour browser (e.g. `dns-sd -B _http._tcp` on macOS, or Bonjour Browser app). Verify the server advertises itself with the name from `CONF_serverIDBonjour` and the correct port. |
-| 51 | **CORS rejects unauthorized origins** | Set `CONF_corsURL` to a specific URL (e.g. `http://localhost:5173`) in `.env.local`. Then make a request from a different origin (e.g. `curl -H "Origin: http://evil.com" http://localhost:9998/info`). The response should include a CORS error for the unauthorized origin. |
+| 51 | **CORS and native clients** | Set `CONF_corsURL` to an exact browser or WebView origin and verify that only this origin receives an `Access-Control-Allow-Origin` response header. With an empty list, no origin receives this header. A request without `Origin` must still work with the API key and fail without it. |
 
 ---
 
