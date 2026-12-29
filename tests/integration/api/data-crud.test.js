@@ -4,7 +4,7 @@
  * Tests POST, GET, PATCH, DELETE on /data/:table endpoints.
  */
 
-jest.mock("../config", () => ({
+jest.mock("../../../config", () => ({
   CONF_tablesAllowedForAPI:        ["individuals", "rooms", "users", "sos", "settings", "push_tokens", "alert_rules"],
   CONF_tablesMaxEntriesReturned:   500,
   CONF_apiKey:                     "",  // dev mode - no auth required
@@ -17,7 +17,7 @@ jest.mock("../config", () => ({
 }));
 
 const request = require("supertest");
-const { createTestDatabase, setupGlobals, createTestApp } = require("./setup");
+const { createTestDatabase, setupGlobals, createTestApp } = require("../../setup");
 
 let app, db;
 

@@ -1,9 +1,9 @@
 jest.mock("https", () => ({ request: jest.fn() }));
-jest.mock("../common", () => ({ conLog: jest.fn() }));
+jest.mock("../../../common", () => ({ conLog: jest.fn() }));
 
 const https = require("https");
 const { EventEmitter } = require("events");
-const { pullChanges } = require("../bridge-integrations/converters/ConverterGoogleHealth");
+const { pullChanges } = require("../../../bridge-integrations/converters/ConverterGoogleHealth");
 
 function mockApiResponses(responseForPath) {
   https.request.mockImplementation((options, callback) => {

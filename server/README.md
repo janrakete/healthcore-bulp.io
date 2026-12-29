@@ -117,7 +117,7 @@ The route returns matching rows in its `results` array. API authentication and o
 - [`routes/reports.js`](./routes/reports.js) — starts report generation and returns stored reports.
 - [`routes/assistant.js`](./routes/assistant.js) and [`assistant/`](./assistant/) — provide the request-driven assistant API and its agents, tools, permissions, and model adapter.
 
-See the [project README](../README.md) for setup instructions and the [manual test plan](../tests/manual.md) for end-to-end checks with real devices.
+See the [project README](../README.md) for setup instructions and the [manual test plan](../tests/MANUAL.md) for end-to-end checks with real devices.
 
 ## Subdirectory READMEs
 

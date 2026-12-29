@@ -2,7 +2,7 @@
  * Integration tests for POST /update/install
  */
 
-jest.mock("../config", () => ({
+jest.mock("../../../config", () => ({
   CONF_repositoryURL: "owner/repo/commits/master",
 }));
 jest.mock("child_process", () => ({ spawn: jest.fn() }));
@@ -12,7 +12,7 @@ const { EventEmitter }                   = require("events");
 const { spawn }                          = require("child_process");
 const express                            = require("express");
 const request                            = require("supertest");
-const { createTestDatabase, setupGlobals } = require("./setup");
+const { createTestDatabase, setupGlobals } = require("../../setup");
 
 let db, app, originalFetch, rsyncProcess, rsyncArgs;
 
@@ -29,7 +29,7 @@ beforeAll(() => {
   setupGlobals(db);
   originalFetch = global.fetch;
   app = express();
-  app.use("/update", require("../server/routes/update"));
+  app.use("/update", require("../../../server/routes/update"));
 });
 
 afterAll(() => {

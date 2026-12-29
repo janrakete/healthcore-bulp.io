@@ -1,6 +1,6 @@
-const { MatterBridgeCore, matterClientModule } = require("../bridge-matter/MatterBridgeCore");
-const { ConverterBulpColorLamp } = require("../bridge-matter/converters/ConverterBulpColorLamp");
-const { Converters } = require("../bridge-matter/converters");
+const { MatterBridgeCore, matterClientModule } = require("../../../bridge-matter/MatterBridgeCore");
+const { ConverterBulpColorLamp } = require("../../../bridge-matter/converters/ConverterBulpColorLamp");
+const { Converters } = require("../../../bridge-matter/converters");
 
 function createFixture({ connected = true, converter = new ConverterBulpColorLamp(), converters } = {}) {
   const mqttClient = { publish: jest.fn() };

@@ -5,7 +5,7 @@
  */
 
 // Mock config - loaded before any route modules
-jest.mock("../config", () => ({
+jest.mock("../../../config", () => ({
   CONF_tablesAllowedForAPI:        ["individuals", "rooms", "users", "sos", "settings", "push_tokens", "alert_rules"],
   CONF_tablesMaxEntriesReturned:   500,
   CONF_apiKey:                     "test-secret-key-12345",
@@ -18,7 +18,7 @@ jest.mock("../config", () => ({
 }));
 
 const request = require("supertest");
-const { createTestDatabase, setupGlobals, createTestApp } = require("./setup");
+const { createTestDatabase, setupGlobals, createTestApp } = require("../../setup");
 
 let app, db;
 
@@ -135,6 +135,35 @@ describe("Access Control", () => {
       .set("x-api-key", "test-secret-key-12345");
     expect(res.status).toBe(400);
     expect(res.body.error).toContain("not allowed");
+  });
+
+  describe("CORS for native and browser clients", () => {
+    const express = require("express");
+    const corsMiddleware = require("../../../server/middleware/cors");
+    const apiKeyAuth = require("../../../server/middleware/auth");
+
+    function appWithOrigins(origins) {
+      const app = express();
+      app.use(corsMiddleware({ CONF_corsURL: origins }));
+      app.get("/", apiKeyAuth, (req, res) => res.sendStatus(200));
+      return app;
+    }
+
+    test("native requests without Origin remain authenticated when the list is empty", async () => {
+      const app = appWithOrigins([]);
+      expect((await request(app).get("/")).status).toBe(401);
+      expect((await request(app).get("/").set("x-api-key", "test-secret-key-12345")).status).toBe(200);
+    });
+
+    test("only the exact configured Origin receives CORS permission", async () => {
+      const app = appWithOrigins(["capacitor://localhost"]);
+      const allowed = await request(app).get("/").set("Origin", "capacitor://localhost").set("x-api-key", "test-secret-key-12345");
+      const denied = await request(app).get("/").set("Origin", "capacitor://localhost.evil").set("x-api-key", "test-secret-key-12345");
+      const empty = await request(appWithOrigins([])).get("/").set("Origin", "https://example.com").set("x-api-key", "test-secret-key-12345");
+      expect(allowed.headers["access-control-allow-origin"]).toBe("capacitor://localhost");
+      expect(denied.headers["access-control-allow-origin"]).toBeUndefined();
+      expect(empty.headers["access-control-allow-origin"]).toBeUndefined();
+    });
   });
 
   test("Access to disallowed table mqtt_history → 400", async () => {

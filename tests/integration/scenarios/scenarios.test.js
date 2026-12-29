@@ -4,7 +4,7 @@
  * Tests scenario CRUD routes and the ScenarioEngine evaluation logic.
  */
 
-jest.mock("../config", () => ({
+jest.mock("../../../config", () => ({
   CONF_tablesAllowedForAPI:          ["individuals", "rooms", "users", "sos", "settings", "push_tokens", "alert_rules"],
   CONF_tablesMaxEntriesReturned:     500,
   CONF_apiKey:                       "",  // dev mode
@@ -17,9 +17,9 @@ jest.mock("../config", () => ({
 }));
 
 const request = require("supertest");
-const scenarioTriggers = require("../server/libs/scenarios/scenarioTriggers");
-const scenarioActions = require("../server/libs/scenarios/scenarioActions");
-const { createTestDatabase, setupGlobals, createTestApp, insertTestDevice } = require("./setup");
+const scenarioTriggers = require("../../../server/libs/scenarios/scenarioTriggers");
+const scenarioActions = require("../../../server/libs/scenarios/scenarioActions");
+const { createTestDatabase, setupGlobals, createTestApp, insertTestDevice } = require("../../setup");
 
 let app, db;
 let sensor001ID; // numeric PK for sensor_001 (bluetooth)
@@ -30,11 +30,11 @@ beforeAll(() => {
   setupGlobals(db);
 
   // Set up AlertsEngine (needed for notification/push_notification scenario actions)
-  const AlertsEngine = require("../server/libs/alerts/AlertsEngine");
+  const AlertsEngine = require("../../../server/libs/alerts/AlertsEngine");
   global.alertsEngine = new AlertsEngine();
 
   // Set up ScenarioEngine
-  const ScenarioEngine = require("../server/libs/scenarios/ScenarioEngine");
+  const ScenarioEngine = require("../../../server/libs/scenarios/ScenarioEngine");
   global.scenarioEngine = new ScenarioEngine();
 
   app = createTestApp();

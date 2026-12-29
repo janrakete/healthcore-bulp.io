@@ -6,7 +6,7 @@
  *   - Server MQTT handler behaviour for each integrations topic (valid + invalid payloads)
  */
 
-jest.mock("../config", () => ({
+jest.mock("../../../config", () => ({
   CONF_tablesAllowedForAPI:          ["individuals"],
   CONF_tablesMaxEntriesReturned:     500,
   CONF_apiKey:                       "",
@@ -18,7 +18,7 @@ jest.mock("../config", () => ({
   CONF_baseURL:                      "http://localhost",
 }));
 
-const { createTestDatabase, setupGlobals } = require("./setup");
+const { createTestDatabase, setupGlobals } = require("../../setup");
 
 let db;
 
@@ -38,7 +38,7 @@ describe("integrationAccounts", () => {
 
   beforeAll(() => {
     // Require after global.database is set so initSchema() runs against the test DB
-    integrationAccounts = require("../server/libs/integrations/integrationAccounts");
+    integrationAccounts = require("../../../server/libs/integrations/integrationAccounts");
   });
 
   beforeEach(() => {
@@ -143,7 +143,7 @@ describe("Server integration MQTT handlers", () => {
   }
 
   beforeAll(() => {
-    integrationAccounts = require("../server/libs/integrations/integrationAccounts");
+    integrationAccounts = require("../../../server/libs/integrations/integrationAccounts");
   });
 
   beforeEach(() => {

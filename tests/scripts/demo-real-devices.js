@@ -15,9 +15,9 @@
  *     → Scenario fires on alert_opened → push_notification + activates alarm on BULP sensor
  *
  * Start:
- *   node tests/demo-real-devices.js
+ *   npm run test:hardware
  * Reset:
- *   node tests/demo-real-devices.js --reset
+ *   node tests/scripts/demo-real-devices.js --reset
  * 
  * =============================================================================================
  */
@@ -27,13 +27,13 @@
 const path   = require("path");
 const dotenv = require("dotenv");
 
-dotenv.config({ path: path.resolve(__dirname, "../.env") });
-dotenv.config({ path: path.resolve(__dirname, "../.env.local"), override: true });
+dotenv.config({ path: path.resolve(__dirname, "../../.env") });
+dotenv.config({ path: path.resolve(__dirname, "../../.env.local"), override: true });
 
 const Database = require("better-sqlite3");
 const { find } = require("async");
 
-const DB_FILENAME = "../healthcore_database.db";
+const DB_FILENAME = "../../healthcore_database.db";
 const DB_PATH     = path.resolve(__dirname, DB_FILENAME);
 const DEMO_PREFIX = "[Demo] ";
 

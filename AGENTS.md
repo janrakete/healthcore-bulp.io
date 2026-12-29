@@ -58,7 +58,7 @@ Guidelines for AI agents working on this repository.
 - Add or update tests for new or changed behavior.
 - For bug fixes, add a regression test whenever practical.
 - Verify the actual result rather than assuming the implementation works.
-- Use `/tests/setup.js` to run the test suite.
+- Run `npm test` for the complete Jest suite, `npm run test:unit` for unit tests, and `npm run test:integration` for integration tests.
 - Update `/tests/MANUAL.md` when manual testing is required.
 
 ## 8. Code Quality

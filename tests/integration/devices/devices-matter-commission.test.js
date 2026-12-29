@@ -4,7 +4,7 @@
  * Tests POST /devices/matter/commission (server forwards the request via HTTP to the Matter bridge)
  */
 
-jest.mock("../config", () => ({
+jest.mock("../../../config", () => ({
   CONF_tablesAllowedForAPI:                   [],
   CONF_tablesMaxEntriesReturned:              500,
   CONF_apiKey:                                "secret",
@@ -18,7 +18,7 @@ jest.mock("../config", () => ({
 }));
 
 const request = require("supertest");
-const { createTestDatabase, setupGlobals, createTestApp } = require("./setup");
+const { createTestDatabase, setupGlobals, createTestApp } = require("../../setup");
 
 let app, db, originalFetch;
 

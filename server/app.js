@@ -5,6 +5,7 @@
  */
 const appConfig   = require("../config");
 const common      = require("../common");
+appConfig.securityConfigAssert(appConfig);
 
 const fs          = require("fs");
 const path        = require("path");
@@ -51,24 +52,16 @@ async function startServer() {
   /**
    * Middleware
    */
-  const express     = require("express");
-  const cors        = require("cors");
-  const bodyParser  = require("body-parser");
+  const express         = require("express");
+  const corsMiddleware  = require("./middleware/cors");
+  const bodyParser      = require("body-parser");
 
   const app = express();
 
   app.use(bodyParser.json());
 
   app.use(
-    cors({
-      origin: function (origin, callback) {
-        if (!origin)
-          return callback(null, true); // allow requests with no origin (native apps, curl, server-to-server)       
-        if ((!appConfig.CONF_corsURL || String(appConfig.CONF_corsURL).trim() === "") || appConfig.CONF_corsURL.includes(origin))
-          return callback(null, true);       
-        callback(new Error("CORS: Origin '" + origin + "' not allowed"));
-      }
-    }),
+    corsMiddleware(appConfig),
     bodyParser.urlencoded({
       extended: true,
     })
@@ -138,6 +131,9 @@ async function startServer() {
       common.conLog("Server: TLS enabled (HTTPS)", "gre");
     }
     catch (error) {
+      if (!appConfig.CONF_allowInsecureDevelopment || process.env.NODE_ENV === "production") {
+        throw error;
+      }
       common.conLog("Server: TLS files not found, falling back to HTTP", "red");
       server = require("http").createServer(app);
     }
@@ -158,8 +154,8 @@ async function startServer() {
   /**
    * Security hints (CORS, API, MQTT, HTTPS)
    */
-  if (!appConfig.CONF_corsURL || String(appConfig.CONF_corsURL).trim() === "") { // if no CORS URLs configured, log warning and allow (development mode)
-   common.conLog("Security: No CORS URLs configured. All URLs are allowed. Set CONF_corsURL in .env.local", "red");
+  if (!appConfig.CONF_corsURL || appConfig.CONF_corsURL.length === 0) {
+   common.conLog("Security: No browser origins configured. Requests with an Origin header are not granted CORS access.", "yel");
   }
   else {
     common.conLog("Security: CORS allowed for: " + appConfig.CONF_corsURL, "gre");
@@ -331,10 +327,13 @@ async function startServer() {
   if (appConfig.CONF_tlsPath) { // if TLS path is configured, try to load CA cert for secure connection (if cert not found, will log warning and continue without CA cert)
     try {
       mqttOptions.ca                 = [ fs.readFileSync(appConfig.CONF_tlsPath + "cert.pem") ];
-      mqttOptions.rejectUnauthorized = appConfig.CONF_tlsRejectUnauthorized; 
+      mqttOptions.rejectUnauthorized = true;
       common.conLog("MQTT: TLS certificate loaded, using secure connection to broker", "gre");  
     }
     catch (error) {
+      if (!appConfig.CONF_allowInsecureDevelopment || process.env.NODE_ENV === "production") {
+        throw error;
+      }
       common.conLog("MQTT: TLS certificate not found, ignoring ...", "yel");
     }
   }
@@ -431,4 +430,7 @@ process.on("uncaughtException", function (error) {
   common.conLog(error.stack, "std", false);
 });
 
-startServer();
+startServer().catch(function (error) {
+  common.conLog("Server: Startup failed: " + error.message, "red");
+  process.exit(1);
+});

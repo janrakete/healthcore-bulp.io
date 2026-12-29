@@ -3,7 +3,7 @@
  * ==========================
  */
 
-jest.mock("../config", () => ({
+jest.mock("../../../config", () => ({
   CONF_tablesAllowedForAPI:              ["individuals", "rooms", "users", "sos", "settings", "push_tokens", "alert_rules"],
   CONF_tablesMaxEntriesReturned:         500,
   CONF_apiKey:                           "",
@@ -25,7 +25,7 @@ jest.mock("../config", () => ({
 }));
 
 const request = require("supertest");
-const { createTestDatabase, setupGlobals, createTestApp, insertTestDevice } = require("./setup");
+const { createTestDatabase, setupGlobals, createTestApp, insertTestDevice } = require("../../setup");
 
 let app, db, alerts;
 let careDevice001ID; // numeric PK for care_device_001
@@ -34,10 +34,10 @@ beforeAll(() => {
   db = createTestDatabase();
   setupGlobals(db);
 
-  const ScenarioEngine = require("../server/libs/scenarios/ScenarioEngine");
+  const ScenarioEngine = require("../../../server/libs/scenarios/ScenarioEngine");
   global.scenarioEngine = new ScenarioEngine();
 
-  const AlertsEngine = require("../server/libs/alerts/AlertsEngine");
+  const AlertsEngine = require("../../../server/libs/alerts/AlertsEngine");
   alerts = new AlertsEngine();
   global.alertsEngine = alerts;
   app = createTestApp();

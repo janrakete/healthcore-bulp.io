@@ -82,6 +82,9 @@ fi
 # Ensure locally installed npm binaries are available in PATH!
 export PATH="./node_modules/.bin:$PATH"
 
+echo "🔐 Checking production security configuration ..."
+NODE_ENV=production node -e 'const config = require("./config"); config.securityConfigAssert(config, "production")' # Check security configuration for production environment, exit with error if not secure
+
 # Prevent duplicate PM2 stacks after reboot by removing legacy root autostart.
 if [[ "$OSTYPE" != "msys" && "$OSTYPE" != "cygwin" ]]; then
   if systemctl is-enabled pm2-root >/dev/null 2>&1; then

@@ -1,19 +1,19 @@
 /**
  * Copy healthcore_database.db to healthcore_database.db-schema and delete all data from healthcore_database.db-schema
- * Usage: node tests/database-delete-all-data-schema.js
+ * Usage: npm run test:database-schema
  */
 
 const Database  = require("better-sqlite3");
 const fs        = require("fs");
 const path      = require("path");
 
-const databaseSchemaFilename = path.resolve(__dirname, "../healthcore_database.db-schema");
+const databaseSchemaFilename = path.resolve(__dirname, "../../healthcore_database.db-schema");
 
 if (fs.existsSync(databaseSchemaFilename)) { // Delete the existing database file if it exists
   fs.unlinkSync(databaseSchemaFilename);
 }
 
-fs.copyFileSync(path.resolve(__dirname, "../healthcore_database.db"), databaseSchemaFilename);
+fs.copyFileSync(path.resolve(__dirname, "../../healthcore_database.db"), databaseSchemaFilename);
 
 const database = new Database(databaseSchemaFilename);
 const keepTables = [];

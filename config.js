@@ -1,15 +1,21 @@
 /**
  * =============================================================================================
- * Config wrappers
- * ===============
+ * Config wrappers and security checks
+ * ===================================
  */
 
 const dotenv = require("dotenv");
 const path   = require("path");
+const fs     = require("fs");
+const tls    = require("tls");
 
+const runtimeProduction = process.env.NODE_ENV === "production"; // Determine if the runtime environment is production
 dotenv.config({ path: path.resolve(__dirname, ".env") });
 dotenv.config({ path: path.resolve(__dirname, ".env.local"), override: true });
 
+/**
+ * Functions to parse and convert configuration values from environment variables
+ */
 function toInt(value) {
   const parsed = Number.parseInt(value, 10);
   return Number.isNaN(parsed) ? undefined : parsed;
@@ -67,7 +73,13 @@ function toBool(value, defaultValue = false) {
   return defaultValue;
 }
 
+/**
+ * Application configuration object
+ */
 const appConfig = {
+  CONF_runtimeProduction                              : runtimeProduction,
+  CONF_environment                                    : process.env.CONF_environment || "development",
+  CONF_allowInsecureDevelopment                       : toBool(process.env.CONF_allowInsecureDevelopment),
   CONF_bridges                                        : (process.env.CONF_bridges || "").split(",").filter(Boolean),
   CONF_portBroker                                     : toInt(process.env.CONF_portBroker),
   CONF_portServer                                     : toInt(process.env.CONF_portServer),
@@ -110,8 +122,7 @@ const appConfig = {
   CONF_zigBeeReportingTimeout                         : toInt(process.env.CONF_zigBeeReportingTimeout),
   CONF_serverIDBonjour                                : process.env.CONF_serverIDBonjour,
   CONF_apiKey                                         : process.env.CONF_apiKey,
-  CONF_tlsPath                                        : process.env.CONF_tlsPath,
-  CONF_tlsRejectUnauthorized                          : toBool(process.env.CONF_tlsRejectUnauthorized, true),
+  CONF_tlsPath                                        : process.env.CONF_tlsPath ? path.join(process.env.CONF_tlsPath, path.sep) : "",
   CONF_pushFirebaseKeyPath                            : process.env.CONF_pushFirebaseKeyPath,
   CONF_devicesBluetoothMaintenanceIntervalSeconds     : toInt(process.env.CONF_devicesBluetoothMaintenanceIntervalSeconds),
   CONF_devicesBluetoothMaintenanceScanDurationSeconds : toInt(process.env.CONF_devicesBluetoothMaintenanceScanDurationSeconds),
@@ -158,5 +169,92 @@ const appConfig = {
   CONF_alertsMadToStdDevScaleFactor                   : toFloat(process.env.CONF_alertsMadToStdDevScaleFactor),
   CONF_alertsMaxNormalizedDeviation                   : toFloat(process.env.CONF_alertsMaxNormalizedDeviation)
 };
+
+/**
+ * Security configuration checks
+ */
+const rootPath = fs.realpathSync(__dirname); // Absolute path to the root of the repository
+
+function securityConfigErrors(config, nodeEnv = process.env.NODE_ENV) {
+  const errors      = [];
+  const environment = config.CONF_environment;
+  const production  = environment === "production" || nodeEnv === "production" || config.CONF_runtimeProduction === true; // Determine if the current environment is production
+
+  if (!["development", "production"].includes(environment)) {
+    errors.push("CONF_environment must be development or production.");
+  }
+
+  if (production && config.CONF_allowInsecureDevelopment) {
+    errors.push("CONF_allowInsecureDevelopment cannot be enabled in production.");
+  }
+
+  if (!production && environment === "development" && config.CONF_allowInsecureDevelopment) {
+    return errors;
+  }
+
+  if (typeof config.CONF_apiKey !== "string" || config.CONF_apiKey.trim().length < 32) {
+    errors.push("CONF_apiKey must contain at least 32 characters excluding surrounding whitespace.");
+  }
+
+  const username = config.CONF_brokerUsername;
+  const password = config.CONF_brokerPassword;
+
+  if (typeof username !== "string" || !username.trim() || typeof password !== "string" || !password.trim()) {
+    errors.push("CONF_brokerUsername and CONF_brokerPassword are required.");
+  }
+  else if (username === password) {
+    errors.push("MQTT username and password must differ.");
+  }
+
+  if (!Array.isArray(config.CONF_corsURL) || config.CONF_corsURL.includes("*")) {
+    errors.push("CONF_corsURL must be a list of explicit origins without wildcards.");
+  }
+
+  try { 
+    const brokerURL = new URL(config.CONF_brokerAddress);
+    if (brokerURL.protocol !== "mqtts:" || !brokerURL.hostname) {
+      errors.push("CONF_brokerAddress must use mqtts://.");
+    }
+  }
+  catch {
+    errors.push("CONF_brokerAddress must be a valid mqtts:// URL.");
+  }
+
+  if (!config.CONF_tlsPath || !path.isAbsolute(config.CONF_tlsPath)) {
+    errors.push("CONF_tlsPath must be an absolute path outside the repository.");
+  }
+  else {
+    try {
+      const certPath  = fs.realpathSync(path.join(config.CONF_tlsPath, "cert.pem"));
+      const keyPath   = fs.realpathSync(path.join(config.CONF_tlsPath, "key.pem"));
+
+      for (const file of [certPath, keyPath]) {
+        const relative = path.relative(rootPath, file);
+        if (relative === "" || (!relative.startsWith(".." + path.sep) && relative !== ".." && !path.isAbsolute(relative))) {
+          throw new Error("TLS files must be outside the repository.");
+        }
+      }
+      tls.createSecureContext({ cert: fs.readFileSync(certPath), key: fs.readFileSync(keyPath) });
+    }
+    catch {
+      errors.push("CONF_tlsPath must contain a readable matching cert.pem and key.pem outside the repository.");
+    }
+  }
+  return errors;
+}
+
+function securityConfigAssert(config, nodeEnv = process.env.NODE_ENV) { // Assert that the security configuration is valid
+  const errors = securityConfigErrors(config, nodeEnv);
+  if (errors.length) {
+    throw new Error("Security configuration invalid:\n- " + errors.join("\n- "));
+  }
+
+  if (config.CONF_environment === "development" && nodeEnv !== "production" && !config.CONF_runtimeProduction && config.CONF_allowInsecureDevelopment) {
+    console.warn("Security: insecure development mode is enabled. Do not expose this installation to untrusted networks.");
+  }
+}
+
+appConfig.securityConfigErrors = securityConfigErrors;
+appConfig.securityConfigAssert = securityConfigAssert;
 
 module.exports = appConfig;

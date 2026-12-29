@@ -4,7 +4,7 @@
  * Tests /devices endpoints (GET all, scan, connect, values, etc.)
  */
 
-jest.mock("../config", () => ({
+jest.mock("../../../config", () => ({
   CONF_tablesAllowedForAPI:        ["individuals", "rooms", "users", "sos", "settings", "push_tokens", "alert_rules"],
   CONF_tablesMaxEntriesReturned:   500,
   CONF_apiKey:                     "",  // dev mode
@@ -17,7 +17,7 @@ jest.mock("../config", () => ({
 }));
 
 const request = require("supertest");
-const { createTestDatabase, setupGlobals, createTestApp, insertTestDevice } = require("./setup");
+const { createTestDatabase, setupGlobals, createTestApp, insertTestDevice } = require("../../setup");
 
 let app, db;
 let assignedRoomID;
@@ -29,7 +29,7 @@ beforeAll(() => {
   db = createTestDatabase();
   setupGlobals(db);
 
-  const ScenarioEngine = require("../server/libs/scenarios/ScenarioEngine");
+  const ScenarioEngine = require("../../../server/libs/scenarios/ScenarioEngine");
   global.scenarioEngine     = new ScenarioEngine();
 
   app = createTestApp();

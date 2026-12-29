@@ -5,10 +5,10 @@
  */
 
 // Mock config and common so that ConverterStandard can be required without .env
-jest.mock("../config", () => ({ CONF_zigBeeReportingTimeout: 5000 }), { virtual: true });
-jest.mock("../common", () => ({ conLog: jest.fn() }), { virtual: true });
+jest.mock("../../../config", () => ({ CONF_zigBeeReportingTimeout: 5000 }), { virtual: true });
+jest.mock("../../../common", () => ({ conLog: jest.fn() }), { virtual: true });
 
-const { ConverterStandard } = require("../bridge-zigbee/converters/ConverterStandard");
+const { ConverterStandard } = require("../../../bridge-zigbee/converters/ConverterStandard");
 
 // =====================================================================
 // ZigBee ConverterStandard
@@ -128,7 +128,7 @@ describe("ZigBee ConverterStandard", () => {
 // =====================================================================
 // ConverterBULPIOBULPTOP1
 // =====================================================================
-const { ConverterBULPIOBULPTOP1 } = require("../bridge-zigbee/converters/ConverterBULPIOBULPTOP1");
+const { ConverterBULPIOBULPTOP1 } = require("../../../bridge-zigbee/converters/ConverterBULPIOBULPTOP1");
 
 describe("ConverterBULPIOBULPTOP1", () => {
   let converter;

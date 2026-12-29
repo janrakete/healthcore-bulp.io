@@ -4,7 +4,7 @@
  * Tests for BLE ConverterStandard
  */
 
-const { ConverterStandard } = require("../bridge-bluetooth/converters/ConverterStandard");
+const { ConverterStandard } = require("../../../bridge-bluetooth/converters/ConverterStandard");
 
 // =====================================================================
 // ConverterStandard (BLE base)
@@ -151,8 +151,8 @@ describe("BLE ConverterStandard", () => {
 // =====================================================================
 // ConverterBangleJS2BLE
 // =====================================================================
-const { ConverterBangleJS2BLE } = require("../bridge-bluetooth/converters/ConverterBangleJS2BLE");
-const { ConverterBulpSensorBLE } = require("../bridge-bluetooth/converters/ConverterBulpSensorBLE");
+const { ConverterBangleJS2BLE } = require("../../../bridge-bluetooth/converters/ConverterBangleJS2BLE");
+const { ConverterBulpSensorBLE } = require("../../../bridge-bluetooth/converters/ConverterBulpSensorBLE");
 
 describe("ConverterBangleJS2BLE", () => {
   let converter;

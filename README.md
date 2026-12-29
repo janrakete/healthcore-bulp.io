@@ -63,9 +63,15 @@ git clone https://github.com/janrakete/healthcore-bulp.io.git
 cd healthcore-bulp.io
 npm install
 ```
+### 3. Set to development mode
+Create `.env.local` in the project root and set:
+```dotenv
+CONF_environment=development
+CONF_allowInsecureDevelopment=true
+```
+These settings opt into unsecured local development. For production, follow the [security configuration](#-security) instead.
 
-### 3. Define ZigBee router in `.env.local`
-Create `.env.local` in the project root and set at least:
+### 4. Define ZigBee router in `.env.local`
 ```dotenv
 CONF_zigBeeAdapterPort=/dev/ttyUSB0
 CONF_zigBeeAdapterName=zstack
@@ -77,7 +83,7 @@ Typical values:
 
 Adapter type depends on your hardware/chipset (examples: `zstack`, `ezsp`, `deconz`).
 
-### 4. Create converter for your ZigBee motion sensor
+### 5. Create converter for your ZigBee motion sensor
 1. Use an LLM (for example GitHub Copilot, Claude Code, or Codex) to generate the converter.
 2. Prompt example (adapt sensor model and bridge path):
    ```text
@@ -91,7 +97,7 @@ Adapter type depends on your hardware/chipset (examples: `zstack`, `ezsp`, `deco
 
 If your sensor is already supported, you can skip this step.
 
-### 5. Download an LLM and configure it
+### 6. Download an LLM and configure it
 1. Download a GGUF instruct model (filename should contain `Instruct`).
 2. Put the model file in `server/libs/llm/models/`.
 3. Add model name to `.env.local`:
@@ -99,7 +105,7 @@ If your sensor is already supported, you can skip this step.
 CONF_llmEngineModel=YourModelName-Instruct.gguf
 ```
 
-### 6. Start Healthcore services
+### 7. Start Healthcore services
 Run each service in its own terminal:
 ```bash
 node broker/app.js
@@ -107,7 +113,7 @@ node server/app.js
 node bridge-zigbee/app.js
 ```
 
-### 7. Add the ZigBee motion sensor via routes
+### 8. Add the ZigBee motion sensor via routes
 1. Start ZigBee scan:
 ```bash
 curl -X POST http://localhost:9998/devices/zigbee/scan \
@@ -119,7 +125,7 @@ curl -X POST http://localhost:9998/devices/zigbee/scan \
 curl "http://localhost:9998/devices/zigbee/scan/info?callID=CALL_ID"
 ```
 
-### 8. Collect data from the sensor for one week
+### 9. Collect data from the sensor for one week
 - Keep broker, server, and ZigBee bridge running continuously for 7 days
 - Keep the motion sensor paired and powered
 - Trigger sensor events naturally (room usage) so occupancy data is written
@@ -129,7 +135,7 @@ Optional spot check:
 curl "http://localhost:9998/data/mqtt_devices_values?deviceID=SENSOR_UUID&orderBy=dateTimeAsNumeric,DESC&limit=20"
 ```
 
-### 9. Generate report for last week
+### 10. Generate report for last week
 After 7 days, call:
 ```bash
 curl -X POST http://localhost:9998/reports/generate \
@@ -279,18 +285,35 @@ chmod +x production-start.sh
 ```
 
 ## 🔐 Security
-> [!WARNING]  
-> By default, Healthcore is initially unsecured to facilitate configuration and development.
+Healthcore checks security settings before starting the server, broker, or bridges. Configure them in the ignored `.env.local` file; do not commit credentials.
 
-If `CONF_apiKey`, `CONF_corsURL`, `CONF_brokerUsername`/`CONF_brokerPassword` and/or `CONF_tlsPath` remain empty in the `.env.local` file, security measures are inactive; however, they can be enabled as follows:
+For **local development only**, opt in explicitly to unsecured operation:
 
-1. **CORS**: Cross-Origin Resource Sharing (CORS) is a mechanism that enables Healthcore to specify which origins (domain, scheme, or port) are authorized to access the API. To define these permitted origins, the respective values must be entered as a comma-separated list under `CONF_corsURL` in the `.env.local` file. Please ensure that URLs do not include a trailing slash (/), as this is generally not required and may lead to configuration errors.
+```dotenv
+CONF_environment=development
+CONF_allowInsecureDevelopment=true
+```
 
-2. **API**: To implement API key authentication, the key must be defined in the `.env.local` file under `CONF_apiKey`. Subsequent requests to the API must include the `x-api-key` header containing the specified key.
+Do not expose an unsecured development instance to an untrusted network.
 
-3. **TLS (HTTPS)**: To further secure API communication, a certificate can be used. This can be created using https://github.com/FiloSottile/mkcert. The created files must be named `cert.pem` and `key.pem`. Please keep these files **outside** the repository, so there is no chance to commit them accidentally. You can change the path in `.env.local` via `CONF_tlsPath`. Default is same level as the repository. If a certificate is set, then automatically MQTTS instead of MQTT is used. So you have to change `CONF_brokerAddress` to `mqtts://localhost:9999` in `.env.local`.
+For **production**, including `production-start.sh`, use:
 
-4. **MQTT**: To use an authentification for MQTT, set `CONF_brokerUsername` and `CONF_brokerPassword` in `.env.local`.
+```dotenv
+CONF_environment=production
+CONF_allowInsecureDevelopment=false
+CONF_apiKey=<random-secret-of-at-least-32-characters>
+CONF_brokerUsername=<mqtt-username>
+CONF_brokerPassword=<different-mqtt-password>
+CONF_brokerAddress=mqtts://localhost:9999
+CONF_tlsPath=/absolute/path/outside/the/repository
+CONF_corsURL=
+```
+
+Replace placeholders with independent secrets (for example, generate them with `openssl rand -hex 32`). Place a matching `cert.pem` and `key.pem` in the TLS directory. The certificate must be trusted by clients and valid for the broker hostname. Production startup fails instead of falling back to HTTP or plain MQTT if TLS fails. MQTT clients use `cert.pem` as their trust store. For a CA-signed certificate, include the issuing CA certificate and any intermediate certificates in that file, after the server certificate. With mkcert, the CA certificate is `rootCA.pem` in the directory printed by `mkcert -CAROOT`. Append only the public certificate, never the CA's private key.
+
+API requests must include the `x-api-key` header. The same key currently grants server-wide access. Bridge HTTP endpoints remain separate from the HTTPS API and must be protected by network isolation. MQTT messages, including integration data, are stored in the local history.
+
+`CONF_corsURL` is a comma-separated list of exact browser or WebView origins, for example `https://app.example.org,capacitor://localhost`. An empty list grants no cross-origin browser access. Native requests without an `Origin` header remain supported and still require authentication. Remember: CORS != authentication!
 
 ## 🔌 API communication
 Healthcore provides a comprehensive API that allows you to control all data and devices in a standardized way. Here is a complete example of connecting to a ZigBee device.

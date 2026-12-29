@@ -5,8 +5,11 @@
   "author": "Jan Uhlenbrok",
   "scripts": {
     "test": "jest --verbose",
-    "test:unit": "jest --verbose tests/unit/",
-    "test:integration": "jest --verbose --runInBand tests/integration/"
+    "test:unit": "jest --verbose --selectProjects unit",
+    "test:integration": "jest --verbose --runInBand --selectProjects integration",
+    "test:hardware": "node tests/scripts/demo-real-devices.js",
+    "test:manual": "echo \"See tests/MANUAL.md\"",
+    "test:database-schema": "node tests/scripts/database-delete-all-data-schema.js"
   },
   "dependencies": {
     "@abandonware/noble": "^1.9.2-26",

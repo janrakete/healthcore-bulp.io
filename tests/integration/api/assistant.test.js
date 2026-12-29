@@ -1,4 +1,4 @@
-jest.mock("../config", () => ({
+jest.mock("../../../config", () => ({
   CONF_tablesAllowedForAPI:          ["individuals", "rooms", "users", "sos", "settings", "push_tokens", "alert_rules"],
   CONF_tablesMaxEntriesReturned:     500,
   CONF_apiKey:                       "assistant-test-key",
@@ -22,17 +22,17 @@ jest.mock("../config", () => ({
 }));
 
 const request = require("supertest");
-const appConfig = require("../config");
-const AssistantService = require("../server/assistant/AssistantService");
-const createAssistantService = require("../server/assistant/assistantServiceCreate");
-const LlmEngine = require("../server/libs/llm/LlmEngine");
-const ReportService = require("../server/libs/reporting/ReportService");
-const reportData = require("../server/libs/reporting/reportData");
-const { alertGet } = require("../server/assistant/tools/alertTools");
-const { individualFactsGet } = require("../server/assistant/tools/reportingTools");
-const PromptTooLargeError = require("../server/libs/reporting/PromptTooLargeError");
-const createAlertExplainerAgent = require("../server/assistant/agents/alertExplainerAgent");
-const { createTestDatabase, setupGlobals, createTestApp, insertTestDevice } = require("./setup");
+const appConfig = require("../../../config");
+const AssistantService = require("../../../server/assistant/AssistantService");
+const createAssistantService = require("../../../server/assistant/assistantServiceCreate");
+const LlmEngine = require("../../../server/libs/llm/LlmEngine");
+const ReportService = require("../../../server/libs/reporting/ReportService");
+const reportData = require("../../../server/libs/reporting/reportData");
+const { alertGet } = require("../../../server/assistant/tools/alertTools");
+const { individualFactsGet } = require("../../../server/assistant/tools/reportingTools");
+const PromptTooLargeError = require("../../../server/libs/reporting/PromptTooLargeError");
+const createAlertExplainerAgent = require("../../../server/assistant/agents/alertExplainerAgent");
+const { createTestDatabase, setupGlobals, createTestApp, insertTestDevice } = require("../../setup");
 
 function createModelEngine(prompt, tokenCount = 10, contextSize = 600) {
   const engine = new LlmEngine();

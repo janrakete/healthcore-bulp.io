@@ -3,7 +3,7 @@
  * ================================
  */
 
-jest.mock("../config", () => ({
+jest.mock("../../../config", () => ({
   CONF_tablesAllowedForAPI:              ["individuals", "rooms", "users", "sos", "settings", "push_tokens", "alert_rules"],
   CONF_tablesMaxEntriesReturned:         500,
   CONF_apiKey:                           "",
@@ -27,12 +27,12 @@ jest.mock("../config", () => ({
 }));
 
 const request = require("supertest");
-const ReportService = require("../server/libs/reporting/ReportService");
-const ReportFactsBuilder = require("../server/libs/reporting/ReportFactsBuilder");
-const reportData = require("../server/libs/reporting/reportData");
-const { toDateString } = require("../server/libs/reporting/reportTime");
-const { reportLanguageNormalize, reportNoDataSummaryGet } = require("../server/libs/reporting/reportLanguage");
-const { createTestDatabase, setupGlobals, createTestApp, insertTestDevice } = require("./setup");
+const ReportService = require("../../../server/libs/reporting/ReportService");
+const ReportFactsBuilder = require("../../../server/libs/reporting/ReportFactsBuilder");
+const reportData = require("../../../server/libs/reporting/reportData");
+const { toDateString } = require("../../../server/libs/reporting/reportTime");
+const { reportLanguageNormalize, reportNoDataSummaryGet } = require("../../../server/libs/reporting/reportLanguage");
+const { createTestDatabase, setupGlobals, createTestApp, insertTestDevice } = require("../../setup");
 
 let app;
 let db;

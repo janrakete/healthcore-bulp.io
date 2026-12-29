@@ -5,6 +5,7 @@
  */
 const appConfig       = require("../config");
 const common          = require("../common");
+appConfig.securityConfigAssert(appConfig);
 
 const BRIDGE_PREFIX = "http"; 
 
@@ -93,10 +94,13 @@ async function startBridgeAndServer() {
     try {
       const fs                       = require("fs");
       mqttOptions.ca                 = [ fs.readFileSync(appConfig.CONF_tlsPath + "cert.pem") ];
-      mqttOptions.rejectUnauthorized = appConfig.CONF_tlsRejectUnauthorized; 
+      mqttOptions.rejectUnauthorized = true;
       common.conLog("MQTT: TLS certificate loaded, using secure connection to broker", "gre");      
     }
     catch (error) {
+      if (!appConfig.CONF_allowInsecureDevelopment || process.env.NODE_ENV === "production") {
+        throw error;
+      }
       common.conLog("MQTT: TLS certificate not found, ignoring ...", "yel");
     }
   }
@@ -578,5 +582,8 @@ process.on("uncaughtException", function (error) {
   common.conLog(error.stack, "std", false);
 });
 
-startBridgeAndServer();
+startBridgeAndServer().catch(error => {
+  common.conLog("HTTP: Startup failed: " + error.message, "red");
+  process.exit(1);
+});
 

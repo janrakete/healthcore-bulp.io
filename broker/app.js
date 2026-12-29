@@ -5,6 +5,7 @@
  */
 const appConfig = require("../config");
 const common    = require("../common");
+appConfig.securityConfigAssert(appConfig);
 
 /**
  * SQLite
@@ -48,6 +49,9 @@ function startServer() {
             common.conLog("Broker: TLS enabled", "gre");
         }
         catch (error) {
+             if (!appConfig.CONF_allowInsecureDevelopment || process.env.NODE_ENV === "production") {
+                 throw error;
+             }
              common.conLog("Broker: Error loading TLS certs (" + error.message + "). Check CONF_tlsPath.", "red");
              common.conLog("Broker: Falling back to non-TLS (TCP)", "yel");
              server = net.createServer(aedes.handle);
@@ -154,11 +158,11 @@ function startServer() {
     aedes.on("publish", function (packet, client) { 
         if (client) {        
             const topic     = packet.topic.toString();
-            const message   = packet.payload.toString();
+            const message   = packet.payload.toString();            
 
             common.conLog("Broker: MQTT message from client '" + client.id + "':", "yel"); 
             common.conLog("Topic: " + topic, "std", false);
-            common.conLog("Message: " + message, "std", false);        
+            common.conLog("Message: " + message, "std", false);
         }
     });
 
@@ -239,4 +243,10 @@ process.on("uncaughtException", function (error) {
     common.conLog(error.stack, "std", false);
 });
 
-startServer();
+try {
+    startServer();
+}
+catch (error) {
+    common.conLog("Broker: Startup failed: " + error.message, "red");
+    process.exit(1);
+}

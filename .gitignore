@@ -4,7 +4,8 @@
 cert.pem
 key.pem
 /.vscode
-.DS_Store
+**/.DS_Store
+/server/libs/llm/models/*
 *.log
 *.tmp*
 /bridge-zigbee/devices.db

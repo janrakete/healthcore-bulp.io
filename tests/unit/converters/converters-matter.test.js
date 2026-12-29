@@ -1,7 +1,7 @@
-const { ConverterStandard } = require("../bridge-matter/converters/ConverterStandard");
-const { ConverterBulpColorLamp } = require("../bridge-matter/converters/ConverterBulpColorLamp");
-const { ConverterTapoL535E } = require("../bridge-matter/converters/ConverterTapoL535E");
-const { Converters } = require("../bridge-matter/converters");
+const { ConverterStandard } = require("../../../bridge-matter/converters/ConverterStandard");
+const { ConverterBulpColorLamp } = require("../../../bridge-matter/converters/ConverterBulpColorLamp");
+const { ConverterTapoL535E } = require("../../../bridge-matter/converters/ConverterTapoL535E");
+const { Converters } = require("../../../bridge-matter/converters");
 
 test("converter manager returns the standard Matter converter", () => {
   const converters = new Converters();
