@@ -22,7 +22,7 @@ function scenarioActionsValidateAndNormalize(actions) {
 
     if (!Array.isArray(actions)) {
         data.status = "error";
-        data.error  = "Actions must be an array";
+        data.error  = "Actions must be an array.";
         return (data);
     }
 
@@ -36,7 +36,7 @@ function scenarioActionsValidateAndNormalize(actions) {
 
             if (!Number.isFinite(pauseSeconds) || pauseSeconds <= 0) {
                 data.status = "error";
-                data.error  = "Invalid pause action";
+                data.error  = "Invalid pause action.";
                 return (data);
             }
 
@@ -357,7 +357,7 @@ router.get("/:scenarioID", async function (request, response) {
         } 
         else {
             data.status = "error";
-            data.error  = "Scenario not found";
+            data.error  = "Scenario not found.";
         }
     } 
     catch (error) {
@@ -567,12 +567,12 @@ router.post("/", async function (request, response) {
             }
             else {
                 data.status = "error";
-                data.error  = "Triggers and actions must be arrays";
+                data.error  = "Triggers and actions must be arrays.";
             }
         }
         else {
             data.status = "error";
-            data.error  = "Missing required fields: name, triggers, actions";
+            data.error  = "Missing required fields: name, triggers, actions.";
         }
     }
     catch (error) {
@@ -769,7 +769,7 @@ router.patch("/:scenarioID", async function (request, response) {
     }
     else {
       data.status = "error";
-      data.error  = "Scenario not found";
+      data.error  = "Scenario not found.";
     }
   }
   catch (error) {
@@ -829,7 +829,7 @@ router.delete("/:scenarioID", async function (request, response) {
 
     if (result.changes === 0) {
       data.status = "error";
-      data.error  = "Scenario not found";
+      data.error  = "Scenario not found.";
     }
     else {
       data.status = "ok";
@@ -902,7 +902,7 @@ router.post("/:scenarioID/execute", async function (request, response) {
         }
         else {
             data.status = "error";
-            data.error  = "Scenario not found";
+            data.error  = "Scenario not found.";
         }
     }
     catch (error) {

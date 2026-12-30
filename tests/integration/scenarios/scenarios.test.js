@@ -177,7 +177,7 @@ describe("Scenario CRUD", () => {
       });
 
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain("Invalid pause action");
+    expect(res.body.error).toBe("Invalid pause action.");
   });
 
   test("POST /scenarios - pause delay is normalized to 0", async () => {

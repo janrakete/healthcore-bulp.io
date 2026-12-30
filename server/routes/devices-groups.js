@@ -115,7 +115,7 @@ router.post("/", function (request, response) {
 
     if (!name) {
         data.status = "error";
-        data.error  = "Group name required";
+        data.error  = "Group name required.";
     }
     else {
         try {
@@ -206,7 +206,7 @@ router.get("/:groupID", function (request, response) {
 
     if (!Number.isInteger(groupID) || groupID <= 0) {
         data.status = "error";
-        data.error  = "Invalid group ID";
+        data.error  = "Invalid group ID.";
     }
     else {
         try {
@@ -214,7 +214,7 @@ router.get("/:groupID", function (request, response) {
 
             if (!result) {
                 data.status = "error";
-                data.error  = "Group not found";
+                data.error  = "Group not found.";
             }
             else {
                 const resultsMembers = database.prepare("SELECT * FROM devices_group_members WHERE groupID = ? ORDER BY groupMemberID").all(groupID);
@@ -297,7 +297,7 @@ router.post("/:groupID/devices", function (request, response) {
 
     if (!Number.isInteger(groupID) || groupID <= 0 || !Number.isInteger(deviceID) || deviceID <= 0) {
         data.status = "error";
-        data.error  = "Invalid IDs";
+        data.error  = "Invalid IDs.";
     }
     else {
         try {
@@ -368,7 +368,7 @@ router.delete("/:groupID", function (request, response) {
 
     if (!Number.isInteger(groupID) || groupID <= 0) {
         data.status = "error";
-        data.error  = "Invalid group ID";
+        data.error  = "Invalid group ID.";
     }
     else {
         try {
@@ -377,7 +377,7 @@ router.delete("/:groupID", function (request, response) {
 
             if (resultGroup.changes === 0) {
                 data.status = "error";
-                data.error  ="Entry not found";
+                data.error  ="Entry not found.";
             }
             else {
                 data.status = "ok";

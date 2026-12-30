@@ -112,7 +112,7 @@ describe("POST /update/install", () => {
 
     const second = await request(app).post("/update/install");
     expect(second.status).toBe(400);
-    expect(second.body.error).toBe("An update is already in progress");
+    expect(second.body.error).toBe("An update is already in progress.");
 
     await rsyncFinish(0);
   });

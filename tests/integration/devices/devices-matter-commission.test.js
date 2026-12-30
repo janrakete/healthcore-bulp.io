@@ -83,7 +83,7 @@ describe("POST /devices/matter/commission", () => {
     const res = await request(app).post("/devices/matter/commission").set("x-api-key", "secret").send({ pairingCode: "123" });
 
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain("Matter bridge not reachable");
+    expect(res.body.error).toBe("Matter bridge not reachable: connect ECONNREFUSED");
   });
 
   test("aborts if the bridge does not answer in time", async () => {
@@ -98,6 +98,6 @@ describe("POST /devices/matter/commission", () => {
     const res = await request(app).post("/devices/matter/commission").set("x-api-key", "secret").send({ pairingCode: "123" });
 
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain("No response from Matter bridge");
+    expect(res.body.error).toMatch(/^No response from Matter bridge in .+s\.$/);
   });
 });

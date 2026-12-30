@@ -115,7 +115,7 @@ describe("POST /data/:table (Insert)", () => {
       .post("/data/devices")
       .send({ deviceID: "test" });
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain("not allowed");
+    expect(res.body.error).toBe("Access to table 'devices' not allowed.");
   });
 });
 
@@ -236,7 +236,7 @@ describe("PATCH /data/:table (Update)", () => {
       .patch("/data/sos")
       .send({ name: "No Condition" });
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain("PATCH needs a condition");
+    expect(res.body.error).toBe("PATCH needs a condition.");
   });
 
   test("Update with invalid column → 400", async () => {
@@ -252,7 +252,7 @@ describe("PATCH /data/:table (Update)", () => {
       .patch("/data/sos?sosID=99999")
       .send({ name: "Ghost" });
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain("Entry not found");
+    expect(res.body.error).toBe("Entry not found.");
   });
 
   test("Update with empty body → 400", async () => {

@@ -46,7 +46,7 @@ describe("API Key Authentication", () => {
       .send("{");
 
     expect(res.status).toBe(400);
-    expect(res.body.error).toBe("JSON in request is invalid");
+    expect(res.body.error).toBe("JSON in request is invalid.");
   });
 
   describe("Protected routes require x-api-key header", () => {

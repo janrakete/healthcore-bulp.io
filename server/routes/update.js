@@ -257,7 +257,7 @@ router.post("/install", async function (request, response) {
         }
         else if (updateInProgress) {
             data.status = "error";
-            data.error  = "An update is already in progress";
+            data.error  = "An update is already in progress.";
             common.sendResponse(response, data, "Server route 'Update'", "POST request install update");
         }
         else {

@@ -95,7 +95,7 @@ router.get("/", function (request, response) {
 
         if (date !== undefined && !isValidDate(date)) {
             data.status = "error";
-            data.error  = "Date must be in YYYY-MM-DD format";
+            data.error  = "Date must be in YYYY-MM-DD format.";
             return common.sendResponse(response, data, "Server route 'Reports'", "GET Request");
         }
 
@@ -111,7 +111,7 @@ router.get("/", function (request, response) {
             const numericIndividualID = Number(individualID);
             if (!Number.isFinite(numericIndividualID) || numericIndividualID <= 0) {
                 data.status = "error";
-                data.error  = "individualID must be a positive number";
+                data.error  = "individualID must be a positive number.";
                 return common.sendResponse(response, data, "Server route 'Reports'", "GET Request");
             }
             conditions.push("r.individualID = ?");
@@ -188,31 +188,31 @@ router.post("/generate", async function (request, response) {
 
         if ((startDateTime !== undefined && endDateTime === undefined) || (startDateTime === undefined && endDateTime !== undefined)) {
             data.status = "error";
-            data.error  = "startDateTime and endDateTime must be provided together";
+            data.error  = "startDateTime and endDateTime must be provided together.";
             return common.sendResponse(response, data, "Server route 'Reports'", "POST Request");
         }
 
         if (startDateTime !== undefined && !isValidIsoDateTime(startDateTime)) {
             data.status = "error";
-            data.error  = "startDateTime must be a valid ISO date-time string";
+            data.error  = "startDateTime must be a valid ISO date-time string.";
             return common.sendResponse(response, data, "Server route 'Reports'", "POST Request");
         }
 
         if (endDateTime !== undefined && !isValidIsoDateTime(endDateTime)) {
             data.status = "error";
-            data.error  = "endDateTime must be a valid ISO date-time string";
+            data.error  = "endDateTime must be a valid ISO date-time string.";
             return common.sendResponse(response, data, "Server route 'Reports'", "POST Request");
         }
 
         if (startDateTime !== undefined && endDateTime !== undefined && Date.parse(startDateTime) >= Date.parse(endDateTime)) {
             data.status = "error";
-            data.error  = "startDateTime must be before endDateTime";
+            data.error  = "startDateTime must be before endDateTime.";
             return common.sendResponse(response, data, "Server route 'Reports'", "POST Request");
         }
 
         if (!global.reportService || typeof global.reportService.generateAndStoreReports !== "function") {
             data.status = "error";
-            data.error  = "Report Service is not initialized";
+            data.error  = "Report Service is not initialized.";
             return common.sendResponse(response, data, "Server route 'Reports'", "POST Request");
         }
 

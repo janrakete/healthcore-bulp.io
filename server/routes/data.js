@@ -92,7 +92,7 @@ router.post("/:table", async function (request, response) {
    }
    else {
       data.status = "error";
-      data.error  = "Access to table '" + table + "' not allowed";
+      data.error  = "Access to table '" + table + "' not allowed.";
    }
 
    return common.sendResponse(response, data, "Server route 'Data'", "POST Request");
@@ -205,7 +205,7 @@ router.get("/:table", async function (request, response) {
    }
    else {
       data.status = "error";
-      data.error  = "Access to table '" + table + "' not allowed";
+      data.error  = "Access to table '" + table + "' not allowed.";
    }
 
    return common.sendResponse(response, data, "Server route 'Data'", "GET Request");
@@ -281,7 +281,7 @@ router.delete("/:table", async function (request, response) {
 
                if (result.changes === 0) {
                   data.status = "error";
-                  data.error  ="Entry not found";
+                  data.error  ="Entry not found.";
                }
                else {                
                   data.status = "ok";  
@@ -290,7 +290,7 @@ router.delete("/:table", async function (request, response) {
             }
             else { // if no condition is given, return error
                data.status = "error";
-               data.error  = "DELETE needs a condition";                  
+               data.error  = "DELETE needs a condition.";
             }
          }
          else {
@@ -305,7 +305,7 @@ router.delete("/:table", async function (request, response) {
    }
    else {
       data.status = "error";
-      data.error  = "Access to table '" + table + "' not allowed";
+      data.error  = "Access to table '" + table + "' not allowed.";
    }
 
    return common.sendResponse(response, data, "Server route 'Data'", "DELETE Request");
@@ -396,7 +396,7 @@ router.patch("/:table", async function (request, response) {
 
                   if (result.changes === 0) {
                      data.status = "error";
-                     data.error  ="Entry not found";
+                     data.error  ="Entry not found.";
                   }
                   else {
                      data.status = "ok";
@@ -410,7 +410,7 @@ router.patch("/:table", async function (request, response) {
             }
             else {
                data.status = "error";
-               data.error  = "PATCH needs a condition";                  
+               data.error  = "PATCH needs a condition.";
             }
          }
          else {
@@ -425,7 +425,7 @@ router.patch("/:table", async function (request, response) {
    }
    else {
       data.status = "error";
-      data.error  = "Access to table '" + table + "' not allowed";
+      data.error  = "Access to table '" + table + "' not allowed.";
    }
 
    return common.sendResponse(response, data, "Server route 'Data'", "PATCH Request");

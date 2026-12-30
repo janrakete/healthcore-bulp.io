@@ -71,7 +71,7 @@ async function startServer() {
     if (error instanceof SyntaxError && error.status === 400 && "body" in error) {
       let data    = {};
       data.status = "error";
-      data.error  = "JSON in request is invalid";
+      data.error  = "JSON in request is invalid.";
       return response.status(400).json(data);
     }
 

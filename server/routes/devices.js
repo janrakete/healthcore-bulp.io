@@ -24,7 +24,7 @@ function handlePendingMqttResponse(callID, response) {
     const responseTimeout = setTimeout(() => {
         delete mqttPendingResponses[callID];
         data.status = "error";
-        data.error  = "No response from broker in " + appConfig.CONF_apiCallTimeoutMilliseconds + "ms";
+        data.error  = "No response from broker in " + appConfig.CONF_apiCallTimeoutMilliseconds + "ms.";
 
         common.conLog("Server route 'Devices': Waited for MQTT response, but timed out", "red");
         common.conLog("Server route 'Devices' HTTP response: " + JSON.stringify(data), "std", false);
@@ -313,12 +313,12 @@ router.post("/:bridge/scan", async function (request, response) {
         }
         else {
             data.status = "error";
-            data.error  = "No bridge provided";
+            data.error  = "No bridge provided.";
         }
     }
     else {
         data.status = "error";
-        data.error  = "No payload provided";
+        data.error  = "No payload provided.";
     }
 
     return common.sendResponse(response, data, "Server route 'Devices'", "POST request for device scan");
@@ -433,7 +433,7 @@ router.get("/:bridge/scan/info", async function (request, response) {
     }
     else {
         data.status = "error";
-        data.error  = "No call ID provided";
+        data.error  = "No call ID provided.";
     }
 
     return common.sendResponse(response, data, "Server route 'Devices'", "GET request for device scan info");
@@ -564,7 +564,7 @@ router.post("/matter/commission", async function (request, response) {
     catch (error) {
         data.status = "error";
         if (error.name === "AbortError") {
-            data.error = "No response from Matter bridge in " + (timeoutMilliseconds / 1000) + "s";
+            data.error = "No response from Matter bridge in " + (timeoutMilliseconds / 1000) + "s.";
         }
         else {
             data.error = "Matter bridge not reachable: " + error.message;
@@ -676,12 +676,12 @@ router.post("/:bridge/:uuid/connect", async function (request, response) {
         }
         else {
             data.status = "error";
-            data.error  = "No UUID or product name provided";
+            data.error  = "No UUID or product name provided.";
         }
     }
     else {
         data.status = "error";
-        data.error  = "No bridge provided";
+        data.error  = "No bridge provided.";
     }
 
     if (data.status === "error") { // send HTTP response immediately only if there is an error, otherwise see above
@@ -772,12 +772,12 @@ router.post("/:bridge/:uuid/disconnect", async function (request, response) {
         }
         else {
             data.status = "error";
-            data.error  = "No UUID provided";
+            data.error  = "No UUID provided.";
         }
     }
     else {
         data.status = "error";
-        data.error  = "No bridge provided";
+        data.error  = "No bridge provided.";
     }
 
     if (data.status === "error") { // send HTTP response immediately only if there is an error, otherwise see above
@@ -882,12 +882,12 @@ router.delete("/:bridge/:uuid", async function (request, response) {
         }
         else {
             data.status = "error";
-            data.error  = "No UUID provided";
+            data.error  = "No UUID provided.";
         }
     }
     else {
         data.status = "error";
-        data.error  = "No bridge provided";
+        data.error  = "No bridge provided.";
     }
 
     if (data.status === "error") { // send HTTP response immediately only if there is an error, otherwise see above
@@ -1004,17 +1004,17 @@ router.post("/:bridge/:uuid", async function (request, response) {
             }
             else {
                 data.status = "error";
-                data.error  = "No UUID provided";
+                data.error  = "No UUID provided.";
             }
         }
         else {
             data.status = "error";
-            data.error  = "No bridge provided";
+            data.error  = "No bridge provided.";
         }
     }
     else {
         data.status = "error";
-        data.error  = "No payload provided";
+        data.error  = "No payload provided.";
     }
 
     if (data.status === "error") { // send HTTP response immediately only if there is an error, otherwise see above
@@ -1134,7 +1134,7 @@ router.patch("/:bridge/:uuid", async function (request, response) {
 
                     if (device === undefined) {
                         data.status = "error";
-                        data.error  = "Device not found";
+                        data.error  = "Device not found.";
                         return common.sendResponse(response, data, "Server route 'Devices'", "PATCH request for device update");
                     }
 
@@ -1143,13 +1143,13 @@ router.patch("/:bridge/:uuid", async function (request, response) {
 
                     if (individualID !== null && getIndividual(individualID) === undefined) {
                         data.status = "error";
-                        data.error  = "Individual not found";
+                        data.error  = "Individual not found.";
                         return common.sendResponse(response, data, "Server route 'Devices'", "PATCH request for device update");
                     }
 
                     if (roomID !== null && getRoom(roomID) === undefined) {
                         data.status = "error";
-                        data.error  = "Room not found";
+                        data.error  = "Room not found.";
                         return common.sendResponse(response, data, "Server route 'Devices'", "PATCH request for device update");
                     }
 
@@ -1190,17 +1190,17 @@ router.patch("/:bridge/:uuid", async function (request, response) {
             }
             else {
                 data.status = "error";
-                data.error  = "No UUID provided";
+                data.error  = "No UUID provided.";
             }
         }
         else {
             data.status = "error";
-            data.error  = "No bridge provided";
+            data.error  = "No bridge provided.";
         }
     }
     else {
         data.status = "error";
-        data.error  = "No payload provided";
+        data.error  = "No payload provided.";
     }
 
     if (data.status === "error") { // send HTTP response immediately only if there is an error, otherwise see above
@@ -1299,7 +1299,7 @@ router.get("/:bridge/:uuid/values", async function (request, response) {
                 const deviceID = common.deviceGetIDByUUID(message.uuid, bridge);
                 if (deviceID === null) {
                     data.status = "error";
-                    data.error  = "Device not found";
+                    data.error  = "Device not found.";
                     return common.sendResponse(response, data, "Server route 'Devices'", "GET request for device values");
                 }
 
@@ -1323,12 +1323,12 @@ router.get("/:bridge/:uuid/values", async function (request, response) {
         }
         else {
             data.status = "error";
-            data.error  = "No UUID provided";
+            data.error  = "No UUID provided.";
         }
     }
     else {
         data.status = "error";
-        data.error  = "No bridge provided";
+        data.error  = "No bridge provided.";
     }
 
 
@@ -1433,17 +1433,17 @@ router.post("/:bridge/:uuid/values", async function (request, response) {
             }
             else {
                 data.status = "error";
-                data.error  = "No UUID provided";
+                data.error  = "No UUID provided.";
             }
         }
         else {
             data.status = "error";
-            data.error  = "No bridge provided";
+            data.error  = "No bridge provided.";
         }
     }
     else {
         data.status = "error";
-        data.error  = "No payload provided";
+        data.error  = "No payload provided.";
     }
 
     if (data.status === "error") { // send HTTP response immediately only if there is an error, otherwise see above
@@ -1549,7 +1549,7 @@ router.get("/:bridge/list", async function (request, response) {
     }
     else {
         data.status = "error";
-        data.error = "No bridge provided";
+        data.error = "No bridge provided.";
     }
  
     if (data.status === "error") { // send HTTP response immediately only if there is an error, otherwise see above
@@ -1691,17 +1691,17 @@ router.get("/:bridge/:uuid", async function (request, response) {
             }
             else {
                 data.status = "error";
-                data.error  = "Device not found";
+                data.error  = "Device not found.";
             }
         }
         else {
             data.status = "error";
-            data.error  = "No UUID provided";
+            data.error  = "No UUID provided.";
         }
     }
     else {
         data.status = "error";
-        data.error  = "No bridge provided";
+        data.error  = "No bridge provided.";
     }
 
     return common.sendResponse(response, data, "Server route 'Devices'", "GET request for device info");

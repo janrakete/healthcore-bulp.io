@@ -344,7 +344,7 @@ router.get("/:alertID", async function (request, response) {
         }
         else {
             data.status = "error";
-            data.error  = "Alert not found";
+            data.error  = "Alert not found.";
         }
     }
     catch (error) {
@@ -408,7 +408,7 @@ router.patch("/:alertID", async function (request, response) {
     try {
         if (!STATUSES_ALLOWED.includes(nextStatus)) {
             data.status = "error";
-            data.error  = "Invalid status";
+            data.error  = "Invalid status.";
         }
         else {
             common.conLog("Server route 'Alerts': PATCH request for Alert via ID " + alertID, "gre");
@@ -434,7 +434,7 @@ router.patch("/:alertID", async function (request, response) {
             }
             else {
                 data.status = "error";
-                data.error  = "Alert not found";
+                data.error  = "Alert not found.";
             }
         }
     }

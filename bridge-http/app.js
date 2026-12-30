@@ -48,7 +48,7 @@ async function startBridgeAndServer() {
     if (error instanceof SyntaxError && error.status === 400 && "body" in error) {
       let data    = {};
       data.status = "error";
-      data.error  = "JSON in request is invalid";
+      data.error  = "JSON in request is invalid.";
       return response.status(400).json(data);
     }
     next(error);
@@ -194,7 +194,7 @@ async function startBridgeAndServer() {
     try {
       if (payload === undefined) { // if no payload is given, send error message
         data.status = "error";
-        data.error  = "No payload given";
+        data.error  = "No payload given.";
       }
       else { // if payload exists, check if device is in array of connected devices
         const device = bridgeStatus.devicesConnected.get(payload.uuid);
@@ -216,7 +216,7 @@ async function startBridgeAndServer() {
         else { // if device is not in array of connected devices, send error message
           common.conLog("HTTP: Device is not connected or registered at server", "red");
           data.status = "error";
-          data.error  = "Device " + payload.uuid + " is not registered at server";
+          data.error  = "Device " + payload.uuid + " is not registered at server.";
         }
       }
     }
@@ -243,7 +243,7 @@ async function startBridgeAndServer() {
     try {
       if (payload === undefined) { // if no payload is given, send error message
         data.status  = "error";
-        data.error   = "No payload given";
+        data.error   = "No payload given.";
       }
       else { // if payload exists, fill message and send it to MQTT broker
         if (payload.uuid !== undefined && payload.productName !== undefined) {
@@ -272,7 +272,7 @@ async function startBridgeAndServer() {
         }
         else {
           data.status  = "error";
-          data.error   = "No UUID or productName given";
+          data.error   = "No UUID or productName given.";
         }
       }
     }
@@ -299,20 +299,20 @@ async function startBridgeAndServer() {
     try {
       if (payload === undefined) { // if no payload is given, send error message
         data.status = "error";
-        data.error  = "No payload given";
+        data.error  = "No payload given.";
       }
       else {// if payload exists, validate payload structure first
         if (!payload.uuid || typeof payload.uuid !== "string") {
           data.status = "error";
-          data.error  = "uuid must be a non-empty string";
+          data.error  = "uuid must be a non-empty string.";
         }
         else if (!payload.values || typeof payload.values !== "object" || Array.isArray(payload.values)) {
           data.status = "error";
-          data.error  = "Values must be a non-empty object";
+          data.error  = "Values must be a non-empty object.";
         }
         else if (Object.keys(payload.values).length === 0) {
           data.status = "error";
-          data.error  = "Values must contain at least one property";
+          data.error  = "Values must contain at least one property.";
         }
         else { // payload structure is valid, check if device is in array of connected devices
           const device = bridgeStatus.devicesConnected.get(payload.uuid);
@@ -331,7 +331,7 @@ async function startBridgeAndServer() {
           else { // if device is not in array of connected devices, send error message
             common.conLog("HTTP: Device is not connected or registered at server", "red");
             data.status = "error";
-            data.error  = "Device " + payload.uuid + " is not registered at server";
+            data.error  = "Device " + payload.uuid + " is not registered at server.";
           }
         }
       }
