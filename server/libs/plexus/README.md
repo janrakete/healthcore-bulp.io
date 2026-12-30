@@ -12,7 +12,7 @@ server startup (when CONF_plexusIdentifier is set)
   -> handle authenticated login or API-call requests
 ```
 
-Login checks the submitted credentials against the local user database and returns a JWT on success. An API-call request must include a valid JWT; the client forwards the requested method and path to Healthcore's configured base URL and returns the response.
+Login uses the same user accounts and session duration (`CONF_apiAuthJwtSessionHours`) as the REST API. An API-call request must include a valid session token; the client forwards the requested method and path to Healthcore's configured base URL and returns the response. Logging out, changing the password, or deactivating the account immediately revokes its affected sessions. Configure `CONF_apiAuthJwtSecret` for login.
 
 ## Files
 

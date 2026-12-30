@@ -102,6 +102,7 @@ These tests require real hardware, running services, or the mobile app and canno
 | 49 | **MQTT persistence: messages saved to mqtt_history** | Send any MQTT message while the broker is running, then query the SQLite database: `SELECT * FROM mqtt_history ORDER BY historyID DESC LIMIT 5`. Every published message should have a corresponding row with topic, message, and timestamp. |
 | 50 | **Bonjour/mDNS service published** | Start the server and use a Bonjour browser (e.g. `dns-sd -B _http._tcp` on macOS, or Bonjour Browser app). Verify the server advertises itself with the name from `CONF_serverIDBonjour` and the correct port. |
 | 51 | **CORS and native clients** | Set `CONF_corsURL` to an exact browser or WebView origin and verify that only this origin receives an `Access-Control-Allow-Origin` response header. With an empty list, no origin receives this header. A request without `Origin` must still work with the API key and fail without it. |
+| 52 | **Account setup and Plexus** | Configure `CONF_apiAuthJwtSecret`, start the server, and create the first user account directly in the database as described in the README. Verify REST and Plexus login, an authenticated API call, logout, and rejection of the revoked session. Repeat over HTTPS with a certificate valid for the configured base URL. |
 
 ---
 

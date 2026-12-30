@@ -530,7 +530,7 @@ router.post("/matter/commission", async function (request, response) {
         }
     }
 
-    // The client is already authenticated by the server (apiKeyAuth), so the server authenticates itself at the bridge with the same API key
+    // The client is already authenticated by the server (apiAuth), so the server authenticates itself at the bridge with the same API key
     const headers = { "Content-Type": "application/json" };
     if (appConfig.CONF_apiKey) {
         headers["x-api-key"] = appConfig.CONF_apiKey;

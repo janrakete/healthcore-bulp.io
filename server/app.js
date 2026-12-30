@@ -79,36 +79,41 @@ async function startServer() {
   });
 
   /**
-   * API Key Authentication
+   * API Authentication (API key or JWT)
    */
-  const apiKeyAuth = require("./middleware/auth");
+  const apiAuth = require("./middleware/auth");
+
+  app.use("/auth", require("./routes/auth")); // authentication routes
+
+  const routesUsers = require("./routes/users"); // import routes for user info
+  app.use("/users", apiAuth, routesUsers);
 
   const routesInfo = require("./routes/info"); // import routes for server info
-  app.use("/info", apiKeyAuth, routesInfo);
+  app.use("/info", apiAuth, routesInfo);
 
   const routesData = require("./routes/data"); // import routes for data manipulation
-  app.use("/data", apiKeyAuth, routesData);
+  app.use("/data", apiAuth, routesData);
 
   const routesDevices = require("./routes/devices"); // import routes for devices manipulation
-  app.use("/devices", apiKeyAuth, routesDevices);
+  app.use("/devices", apiAuth, routesDevices);
 
   const routesDevicesGroups = require("./routes/devices-groups"); // import routes for device groups
-  app.use("/devices-groups", apiKeyAuth, routesDevicesGroups);
+  app.use("/devices-groups", apiAuth, routesDevicesGroups);
 
   const routesScenarios = require("./routes/scenarios"); // import routes for scenarios manipulation
-  app.use("/scenarios", apiKeyAuth, routesScenarios);
+  app.use("/scenarios", apiAuth, routesScenarios);
 
   const routesAlerts = require("./routes/alerts"); // import routes for alerts
-  app.use("/alerts", apiKeyAuth, routesAlerts);
+  app.use("/alerts", apiAuth, routesAlerts);
 
   const routesReports = require("./routes/reports"); // import routes for reporting
-  app.use("/reports", apiKeyAuth, routesReports);
+  app.use("/reports", apiAuth, routesReports);
 
   const routesAssistant = require("./routes/assistant"); // assistant route
-  app.use("/assistant", apiKeyAuth, routesAssistant);
+  app.use("/assistant", apiAuth, routesAssistant);
 
   const routesUpdate = require("./routes/update"); // import routes for updates
-  app.use("/update", apiKeyAuth, routesUpdate);
+  app.use("/update", apiAuth, routesUpdate);
 
   /**
    * Swagger
@@ -314,7 +319,7 @@ async function startServer() {
    * Plexus client (WebSocket connection to Plexus)
    */
   const PlexusClient  = require("./libs/plexus/PlexusClient");
-  global.plexusClient = new PlexusClient();
+  global.plexusClient = new PlexusClient(server instanceof require("https").Server);
   if (global.plexusClient.active === true) {
     global.plexusClient.connect();
   }

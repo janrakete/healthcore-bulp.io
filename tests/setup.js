@@ -94,7 +94,7 @@ function createTestApp() {
     next(error);
   });
 
-  const apiKeyAuth     = require("../server/middleware/auth");
+  const apiAuth     = require("../server/middleware/auth");
   const routesData     = require("../server/routes/data");
   const routesScenarios = require("../server/routes/scenarios");
   const routesDevices  = require("../server/routes/devices");
@@ -103,13 +103,15 @@ function createTestApp() {
   const routesReports = require("../server/routes/reports");
   const routesAssistant = require("../server/routes/assistant");
 
-  app.use("/data",      apiKeyAuth, routesData);
-  app.use("/scenarios", apiKeyAuth, routesScenarios);
-  app.use("/devices",   apiKeyAuth, routesDevices);
-  app.use("/devices-groups", apiKeyAuth, routesDevicesGroups);
-  app.use("/alerts",    apiKeyAuth, routesAlerts);
-  app.use("/reports",   apiKeyAuth, routesReports);
-  app.use("/assistant", apiKeyAuth, routesAssistant);
+  app.use("/data",      apiAuth, routesData);
+  app.use("/auth", require("../server/routes/auth"));
+  app.use("/users", apiAuth, require("../server/routes/users"));
+  app.use("/scenarios", apiAuth, routesScenarios);
+  app.use("/devices",   apiAuth, routesDevices);
+  app.use("/devices-groups", apiAuth, routesDevicesGroups);
+  app.use("/alerts",    apiAuth, routesAlerts);
+  app.use("/reports",   apiAuth, routesReports);
+  app.use("/assistant", apiAuth, routesAssistant);
 
   return app;
 }

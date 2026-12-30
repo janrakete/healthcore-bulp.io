@@ -12,13 +12,87 @@
 const appConfig = require("../../../config");
 const common    = require("../../../common");
 
-const bcrypt    = require("bcrypt");
-const jwt       = require("jsonwebtoken");
+const userAuth  = require("../auth/userAuth");
+const fs        = require("fs");
+const http      = require("http");
+const https     = require("https");
 
 const websocketClient = require("websocket").client;    
 
+
+/**
+ * Routes API calls from the Plexus server to the local API.
+ * @param {string} route - API route
+ * @param {string} method - HTTP method
+ * @param {object} content - Request body content
+ * @param {string} token - Bearer token for authorization
+ * @param {boolean} tlsEnabled - Whether to use HTTPS
+ * @returns {Promise<{statusCode: number, content: object}>}
+ */
+function localApiCall(route, method, content, token, tlsEnabled) {
+    if (typeof route !== "string" || !route.startsWith("/") || route.startsWith("//")) {
+        throw new Error("Invalid API path");
+    }
+
+    const base      = new URL(appConfig.CONF_baseURL); // Base URL for the local API call
+    base.protocol   = tlsEnabled ? "https:" : "http:"; // Set the protocol based on TLS setting
+    base.port       = String(appConfig.CONF_portServer); // Set the port for the local API call
+
+    const url = new URL(route, base); // Construct the full URL for the API call
+
+    if (url.origin !== base.origin) {
+        throw new Error("Invalid API path"); // Ensure the URL is within the same origin
+    }
+
+    const options   = {};
+    options.method  = method;
+    options.headers = {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token
+    };
+
+    if (url.protocol === "https:") {
+        options.ca = fs.readFileSync(appConfig.CONF_tlsPath + "cert.pem");
+    }
+
+    return new Promise((resolve, reject) => {
+        const request = (url.protocol === "https:" ? https : http).request(
+            url,
+            options,
+            response => {
+                let body = ""; // Initialize the response body as an empty string
+                response.setEncoding("utf8"); // Set the response encoding to UTF-8
+                response.on("data", chunk => { // Append each chunk of data to the response body
+                    body += chunk;
+                });
+
+                response.on("end", () => { // Handle the end of the response and parse the body as JSON
+                    try {
+                        resolve({
+                            statusCode: response.statusCode, // HTTP status code of the response
+                            content: JSON.parse(body) // Parsed JSON content of the response body
+                        });
+                    }
+                    catch (error) {
+                        reject(error);
+                    }
+                });
+            }
+        );
+
+        request.on("error", reject);
+
+        if (method !== "GET" && method !== "HEAD") { // Write the request body for non-GET/HEAD methods
+            request.write(JSON.stringify(content));
+        }
+
+        request.end();
+    });
+}
+
 class PlexusClient {
-    constructor() {
+    constructor(tlsEnabled = false) {
+        this.tlsEnabled       = tlsEnabled;
         this.active           = (appConfig.CONF_plexusIdentifier !== undefined && appConfig.CONF_plexusIdentifier !== "") ? true : false;
         this.webserviceClient = null;
         this.connection       = null;
@@ -161,7 +235,7 @@ class PlexusClient {
                                              */
                                             if (payloadToken !== "") {
                                                 try {
-                                                    const tokenDecoded = jwt.verify(payloadToken, appConfig.CONF_plexusJwtSecret);
+                                                    const tokenDecoded = userAuth.sessionGet(payloadToken);
                                                     if (tokenDecoded === undefined || tokenDecoded === null) {
                                                         connection.sendUTF(JSON.stringify({
                                                             type:   "call",
@@ -175,33 +249,22 @@ class PlexusClient {
                                                             if (payloadMethod !== "") {
                                                                 common.conLog("Plexus Client: Received API call: " + payloadCall + " (method: " + payloadMethod + "), trying to call internally ...", "yel");
 
-                                                                let serverURL    = appConfig.CONF_baseURL;
-                                                                const portServer = appConfig.CONF_portServer;
-                                                                if ((portServer !== undefined) && (portServer !== null) && (String(portServer).trim() !== "")) {
-                                                                    serverURL = serverURL + ":" + String(portServer).trim();
-                                                                }
-                                                                
                                                                 try {
-                                                                    const fetchParameters   = {};
-                                                                    fetchParameters.method  = payloadMethod;
-                                                                    fetchParameters.headers = { "Content-Type": "application/json" };
-                                                                    fetchParameters.body    = payloadMethod === "GET" ? undefined : JSON.stringify(payloadContent);
-
-                                                                    const response  = await fetch(serverURL + payloadCall, fetchParameters);
-                                                                    const content   = await response.json();
+                                                                    const response = await localApiCall(payloadCall, payloadMethod, payloadContent, payloadToken, this.tlsEnabled);
 
                                                                     connection.sendUTF(JSON.stringify({
                                                                         type:      "call",
-                                                                        status:    "ok",
-                                                                        content:   content,
+                                                                        status:    response.statusCode >= 200 && response.statusCode < 300 ? "ok" : "error", // Determine status based on HTTP status code, "ok" for 2xx, "error" otherwise
+                                                                        content:   response.content,
                                                                         uuid:      payloadUUID
                                                                     }));
                                                                 }
                                                                 catch (error) {
+                                                                    common.conLog("Plexus Client: API call failed: " + error.message, "red");
                                                                     connection.sendUTF(JSON.stringify({
                                                                         type:   "call",
                                                                         status: "error",
-                                                                        error:  "Internal server error: " + error.message,
+                                                                        error:  "Internal API call failed",
                                                                         uuid:   payloadUUID
                                                                     }));
                                                                 }
@@ -228,10 +291,11 @@ class PlexusClient {
                                                     }
                                                 }
                                                 catch (error) {
+                                                    common.conLog("Plexus Client: Authentication failed: " + error.message, "red");
                                                     connection.sendUTF(JSON.stringify({
                                                         type:   "call",
                                                         status: "error",
-                                                        error:  "Invalid token",
+                                                        error:  "Authentication unavailable",
                                                         uuid:   payloadUUID
                                                     }));
                                                     return;
@@ -248,40 +312,20 @@ class PlexusClient {
                                         }
                                         else if (payloadType === "login") {
                                             const payloadUsername   = String(payload.username ?? "").trim();
-                                            const payloadPassword   = String(payload.password ?? "").trim();
+                                            const payloadPassword   = String(payload.password ?? "");
                                             const payloadUUID       = String(payload.uuid ?? "").trim();
 
                                             if (payloadUsername !== "" && payloadPassword !== "") {
                                                 common.conLog("Plexus Client: Received login request for username: " + payloadUsername, "yel");
 
                                                 try {
-                                                    const result = database.prepare("SELECT * FROM users WHERE username = ? LIMIT 1").all(payloadUsername);
-
-                                                    if (result.length === 1) {
-                                                        const passwordMatch = await bcrypt.compare(payloadPassword, result[0].password);
-                                                        if (passwordMatch === true) {
-
-                                                            const token = jwt.sign({ userID: result[0].userID, username: result[0].username }, appConfig.CONF_plexusJwtSecret, { expiresIn: appConfig.CONF_plexusJwtExpire });
-
-                                                            connection.sendUTF(JSON.stringify({
-                                                                type:   "login",
-                                                                status: "ok",
-                                                                content: {
-                                                                    userID:   result[0].userID,
-                                                                    username: result[0].username,
-                                                                    token:    token
-                                                                },
-                                                                uuid: payloadUUID
-                                                            }));
-                                                        }
-                                                        else {
-                                                            connection.sendUTF(JSON.stringify({
-                                                                type:   "login",
-                                                                status: "error",
-                                                                error:  "Invalid username or password",
-                                                                uuid:   payloadUUID
-                                                            }));
-                                                        }
+                                                    const result = await userAuth.userLogin(payloadUsername, payloadPassword);
+                                                    if (result) {
+                                                        connection.sendUTF(JSON.stringify({
+                                                            type: "login", status: "ok",
+                                                            content: { ...result.user, token: result.token },
+                                                            uuid: payloadUUID
+                                                        }));
                                                     }
                                                     else {
                                                         connection.sendUTF(JSON.stringify({
@@ -293,10 +337,11 @@ class PlexusClient {
                                                     }
                                                 }
                                                 catch (error) {
+                                                    common.conLog("Plexus Client: Login failed: " + error.message, "red");
                                                     connection.sendUTF(JSON.stringify({
                                                         type:   "login",
                                                         status: "error",
-                                                        error:  "Internal server error: " + error.message,
+                                                        error:  "Login unavailable",
                                                         uuid:   payloadUUID
                                                     }));
                                                 }

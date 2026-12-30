@@ -18,14 +18,19 @@ const options = {
       securitySchemes: {
         ApiKeyAuth: {
           type: "apiKey",
-          in: "header",
+          in:   "header",
           name: "x-api-key",
+        },
+        BearerAuth: {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "JWT",
         },
       },
     },
-    security: [{ ApiKeyAuth: [] }],
+    security: [{ ApiKeyAuth: [] }, { BearerAuth: [] }],
   },
-  apis: ["./routes/info.js", "./routes/data.js", "./routes/devices.js", "./routes/devices-groups.js", "./routes/scenarios.js", "./routes/alerts.js", "./routes/update.js", "./routes/reports.js", "./routes/assistant.js"],
+  apis: ["./routes/auth.js", "./routes/users.js", "./routes/info.js", "./routes/data.js", "./routes/devices.js", "./routes/devices-groups.js", "./routes/scenarios.js", "./routes/alerts.js", "./routes/update.js", "./routes/reports.js", "./routes/assistant.js"],
 };
 
 const swaggerSpec = swaggerJsdoc(options);

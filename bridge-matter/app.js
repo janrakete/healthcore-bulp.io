@@ -14,7 +14,7 @@ appConfig.securityConfigAssert(appConfig);
 
 const BRIDGE_PREFIX = "matter";
 
-const apiKeyAuth      = require("../server/middleware/auth");
+const apiAuth      = require("../server/middleware/auth");
 
 /**
  * Load the core of the bridge (handling of Matter nodes)
@@ -69,7 +69,7 @@ async function startBridgeAndServer() {
    * Commission a new Matter device (pairing code, optionally with Wi-Fi or Thread network credentials).
    * Called by the server (POST /devices/matter/commission), which forwards the request via HTTP, so credentials never pass through the MQTT broker.
    */
-  app.post("/commission", apiKeyAuth, async function (request, response) {
+  app.post("/commission", apiAuth, async function (request, response) {
     const pairingCode = request.body?.pairingCode;
     if (typeof pairingCode !== "string" || pairingCode.trim() === "") {
       return response.status(400).json({ status: "error", error: "A Matter pairingCode is required" });

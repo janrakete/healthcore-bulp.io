@@ -7,7 +7,7 @@ const appConfig         = require("../../config");
 const router            = require("express").Router();
 const SQLQueryBuilders  = require("./_sqlQueryBuilders");
 
-const tablesAllowed   = appConfig.CONF_tablesAllowedForAPI; // defines, which tables are allowed
+const tablesAllowed   = appConfig.CONF_tablesAllowedForAPI.filter(table => !["users", "users_sessions"].includes(table.toLowerCase()));
 
 /**
  * @swagger
@@ -16,7 +16,7 @@ const tablesAllowed   = appConfig.CONF_tablesAllowedForAPI; // defines, which ta
  *       summary: Inserting data into a table
  *       description: This endpoint allows you to insert data into a specified table. Allowed tables are defined in the .env file (CONF_tablesAllowedForAPI). 
  *       tags:
- *        - Data manipulation (standard allowed tables are "individuals","rooms","users","sos","settings", "push_tokens", "alert_rules")
+ *        - Data manipulation (standard allowed tables are "individuals","rooms","sos","settings", "push_tokens", "alert_rules")
  *       parameters:
  *         - in: path
  *           name: table
@@ -105,7 +105,7 @@ router.post("/:table", async function (request, response) {
  *       summary: Retrieving data from a table
  *       description: This endpoint allows you to retrieve data from a specified table. Allowed tables are defined in the .env file (CONF_tablesAllowedForAPI).
  *       tags:
- *        - Data manipulation (standard allowed tables are "individuals","rooms","users","sos","settings", "push_tokens", "alert_rules")
+ *        - Data manipulation (standard allowed tables are "individuals","rooms","sos","settings", "push_tokens", "alert_rules")
  *       parameters:
  *         - in: path
  *           name: table
@@ -218,7 +218,7 @@ router.get("/:table", async function (request, response) {
  *       summary: Deleting data from a table
  *       description: This endpoint allows you to delete data from a specified table. Allowed tables are defined in the .env file (CONF_tablesAllowedForAPI).
  *       tags:
- *         - Data manipulation (standard allowed tables are "individuals","rooms","users","sos","settings", "push_tokens", "alert_rules")
+ *         - Data manipulation (standard allowed tables are "individuals","rooms","sos","settings", "push_tokens", "alert_rules")
  *       parameters:
  *         - in: path
  *           name: table
@@ -318,7 +318,7 @@ router.delete("/:table", async function (request, response) {
  *       summary: Update data in a table
  *       description: This endpoint allows you to update data in a specified table. Allowed tables are defined in the .env file (CONF_tablesAllowedForAPI).
  *       tags:
- *        - Data manipulation (standard allowed tables are "individuals","rooms","users","sos","settings", "push_tokens", "alert_rules")
+ *        - Data manipulation (standard allowed tables are "individuals","rooms","sos","settings", "push_tokens", "alert_rules")
  *       parameters:
  *         - in: path
  *           name: table

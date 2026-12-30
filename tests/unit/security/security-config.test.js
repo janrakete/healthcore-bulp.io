@@ -7,6 +7,11 @@ const secureConfig = {
   CONF_environment: "production",
   CONF_allowInsecureDevelopment: false,
   CONF_apiKey: "a".repeat(32),
+  CONF_apiAuthJwtSecret: "b".repeat(32),
+  CONF_apiAuthJwtSessionHours: 8,
+  CONF_usersAuthLoginAttemptsMax: 10,
+  CONF_usersAuthLoginTimeWindowMinutes: 15,
+  CONF_usersPasswordLengthMin: 12,
   CONF_brokerUsername: "server",
   CONF_brokerPassword: "different-password",
   CONF_brokerAddress: "mqtts://localhost:9999",
@@ -61,5 +66,39 @@ describe("security configuration", () => {
 
   test("requires a host in the MQTT broker URL", () => {
     expect(securityConfigErrors({ ...secureConfig, CONF_brokerAddress: "mqtts:" }, "production").join(" ")).toMatch(/CONF_brokerAddress/);
+  });
+
+  test("requires a separate user session secret", () => {
+    for (const secret of ["", "short", secureConfig.CONF_apiKey]) {
+      expect(securityConfigErrors({ ...secureConfig, CONF_apiAuthJwtSecret: secret }, "production").join(" ")).toMatch(/CONF_apiAuthJwtSecret/);
+    }
+  });
+
+  test("requires a positive whole session duration in all environments", () => {
+    for (const hours of [undefined, 0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER]) {
+      const config = { ...secureConfig, CONF_environment: "development", CONF_allowInsecureDevelopment: true, CONF_apiAuthJwtSessionHours: hours };
+      expect(securityConfigErrors(config, "development").join(" ")).toMatch(/CONF_apiAuthJwtSessionHours/);
+    }
+  });
+
+  test("requires a whole password minimum between 1 and 72 in all environments", () => {
+    for (const length of [undefined, 0, -1, 1.5, 73, NaN, Infinity]) {
+      const config = { ...secureConfig, CONF_environment: "development", CONF_allowInsecureDevelopment: true, CONF_usersPasswordLengthMin: length };
+      expect(securityConfigErrors(config, "development").join(" ")).toMatch(/CONF_usersPasswordLengthMin/);
+    }
+  });
+
+  test("requires a positive whole login time window in all environments", () => {
+    for (const minutes of [undefined, 0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER]) {
+      const config = { ...secureConfig, CONF_environment: "development", CONF_allowInsecureDevelopment: true, CONF_usersAuthLoginTimeWindowMinutes: minutes };
+      expect(securityConfigErrors(config, "development").join(" ")).toMatch(/CONF_usersAuthLoginTimeWindowMinutes/);
+    }
+  });
+
+  test("requires a positive whole maximum for login attempts in all environments", () => {
+    for (const attempts of [undefined, 0, -1, 1.5, NaN, Infinity]) {
+      const config = { ...secureConfig, CONF_environment: "development", CONF_allowInsecureDevelopment: true, CONF_usersAuthLoginAttemptsMax: attempts };
+      expect(securityConfigErrors(config, "development").join(" ")).toMatch(/CONF_usersAuthLoginAttemptsMax/);
+    }
   });
 });

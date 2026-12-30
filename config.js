@@ -122,6 +122,11 @@ const appConfig = {
   CONF_zigBeeReportingTimeout                         : toInt(process.env.CONF_zigBeeReportingTimeout),
   CONF_serverIDBonjour                                : process.env.CONF_serverIDBonjour,
   CONF_apiKey                                         : process.env.CONF_apiKey,
+  CONF_apiAuthJwtSecret                               : process.env.CONF_apiAuthJwtSecret,
+  CONF_apiAuthJwtSessionHours                         : toInt(process.env.CONF_apiAuthJwtSessionHours),
+  CONF_usersAuthLoginAttemptsMax                      : toInt(process.env.CONF_usersAuthLoginAttemptsMax),
+  CONF_usersAuthLoginTimeWindowMinutes                : toInt(process.env.CONF_usersAuthLoginTimeWindowMinutes),
+  CONF_usersPasswordLengthMin                         : Number(process.env.CONF_usersPasswordLengthMin),
   CONF_tlsPath                                        : process.env.CONF_tlsPath ? path.join(process.env.CONF_tlsPath, path.sep) : "",
   CONF_pushFirebaseKeyPath                            : process.env.CONF_pushFirebaseKeyPath,
   CONF_devicesBluetoothMaintenanceIntervalSeconds     : toInt(process.env.CONF_devicesBluetoothMaintenanceIntervalSeconds),
@@ -162,8 +167,6 @@ const appConfig = {
   CONF_apiCallLogsMaxEntries                          : toInt(process.env.CONF_apiCallLogsMaxEntries),
   CONF_plexusHeartbeatIntervalSeconds                 : toInt(process.env.CONF_plexusHeartbeatIntervalSeconds),
   CONF_plexusHeartbeatTimeoutSeconds                  : toInt(process.env.CONF_plexusHeartbeatTimeoutSeconds),
-  CONF_plexusJwtExpire                                : process.env.CONF_plexusJwtExpire,
-  CONF_plexusJwtSecret                                : process.env.CONF_plexusJwtSecret,
   CONF_language                                       : process.env.CONF_language,
   CONF_alertsSeverityScore                            : toFloat(process.env.CONF_alertsSeverityScore),
   CONF_alertsMadToStdDevScaleFactor                   : toFloat(process.env.CONF_alertsMadToStdDevScaleFactor),
@@ -175,6 +178,12 @@ const appConfig = {
  */
 const rootPath = fs.realpathSync(__dirname); // Absolute path to the root of the repository
 
+/**
+ * Validate the security configuration and return an array of error messages.
+ * @param {object} config - The configuration object to validate.
+ * @param {string} nodeEnv - The current Node.js environment.
+ * @returns {string[]} An array of error messages, empty if no errors.
+ */
 function securityConfigErrors(config, nodeEnv = process.env.NODE_ENV) {
   const errors      = [];
   const environment = config.CONF_environment;
@@ -188,12 +197,34 @@ function securityConfigErrors(config, nodeEnv = process.env.NODE_ENV) {
     errors.push("CONF_allowInsecureDevelopment cannot be enabled in production.");
   }
 
+  if (!Number.isSafeInteger(config.CONF_apiAuthJwtSessionHours) || config.CONF_apiAuthJwtSessionHours < 1 ||
+      !Number.isSafeInteger(config.CONF_apiAuthJwtSessionHours * 3600 + Math.floor(Date.now() / 1000))) {
+    errors.push("CONF_apiAuthJwtSessionHours must be a positive whole number of hours.");
+  }
+
+  if (!Number.isInteger(config.CONF_usersPasswordLengthMin) || config.CONF_usersPasswordLengthMin < 1 || config.CONF_usersPasswordLengthMin > 72) {
+    errors.push("CONF_usersPasswordLengthMin must be a whole number between 1 and 72.");
+  }
+
+  if (!Number.isSafeInteger(config.CONF_usersAuthLoginAttemptsMax) || config.CONF_usersAuthLoginAttemptsMax < 1) {
+    errors.push("CONF_usersAuthLoginAttemptsMax must be a positive whole number.");
+  }
+
+  if (!Number.isSafeInteger(config.CONF_usersAuthLoginTimeWindowMinutes) || config.CONF_usersAuthLoginTimeWindowMinutes < 1 ||
+      !Number.isSafeInteger(config.CONF_usersAuthLoginTimeWindowMinutes * 60 * 1000 + Date.now())) {
+    errors.push("CONF_usersAuthLoginTimeWindowMinutes must be a positive whole number of minutes.");
+  }
+
   if (!production && environment === "development" && config.CONF_allowInsecureDevelopment) {
     return errors;
   }
 
   if (typeof config.CONF_apiKey !== "string" || config.CONF_apiKey.trim().length < 32) {
     errors.push("CONF_apiKey must contain at least 32 characters excluding surrounding whitespace.");
+  }
+
+  if (typeof config.CONF_apiAuthJwtSecret !== "string" || config.CONF_apiAuthJwtSecret.trim().length < 32 || config.CONF_apiAuthJwtSecret === config.CONF_apiKey) {
+    errors.push("CONF_apiAuthJwtSecret must contain at least 32 characters and differ from CONF_apiKey.");
   }
 
   const username = config.CONF_brokerUsername;
@@ -243,6 +274,11 @@ function securityConfigErrors(config, nodeEnv = process.env.NODE_ENV) {
   return errors;
 }
 
+/**
+ * Assert that the security configuration is valid. Throws an error if invalid.
+ * @param {object} config 
+ * @param {string} nodeEnv 
+ */
 function securityConfigAssert(config, nodeEnv = process.env.NODE_ENV) { // Assert that the security configuration is valid
   const errors = securityConfigErrors(config, nodeEnv);
   if (errors.length) {

@@ -94,11 +94,7 @@ function requestNormalize(body, assistantService) {
 router.post("/chat", async function (request, response) {
     const data = {};
 
-    if (!appConfig.CONF_apiKey) {
-        data.status     = "error";
-        data.error      = "The assistant requires CONF_apiKey to be configured.";
-    }
-    else if (appConfig.CONF_assistantEnabled !== true || !global.assistantService) { // Assistant is disabled or not initialized
+    if (appConfig.CONF_assistantEnabled !== true || !global.assistantService) { // Assistant is disabled or not initialized
         data.status     = "error";
         data.error      = "Assistant is not initialized.";
     }

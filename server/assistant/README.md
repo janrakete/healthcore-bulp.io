@@ -24,7 +24,7 @@ The built-in agents answer questions about alerts and reports using read-only to
 
 ```
 POST /assistant/chat  { agentID, input }          (routes/assistant.js)
-  │  requires CONF_apiKey + CONF_assistantEnabled
+  │  requires API-key or user-session authentication + CONF_assistantEnabled
   ▼
 requestNormalize()
   │  validates body, question length, language

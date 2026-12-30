@@ -301,17 +301,22 @@ For **production**, including `production-start.sh`, use:
 ```dotenv
 CONF_environment=production
 CONF_allowInsecureDevelopment=false
-CONF_apiKey=<random-secret-of-at-least-32-characters>
-CONF_brokerUsername=<mqtt-username>
-CONF_brokerPassword=<different-mqtt-password>
+CONF_apiKey=[random-secret-of-at-least-32-characters]
+CONF_apiAuthJwtSecret=[different-random-secret-of-at-least-32-characters]
+CONF_brokerUsername=[mqtt-username]
+CONF_brokerPassword=[different-mqtt-password]
 CONF_brokerAddress=mqtts://localhost:9999
 CONF_tlsPath=/absolute/path/outside/the/repository
 CONF_corsURL=
 ```
 
-Replace placeholders with independent secrets (for example, generate them with `openssl rand -hex 32`). Place a matching `cert.pem` and `key.pem` in the TLS directory. The certificate must be trusted by clients and valid for the broker hostname. Production startup fails instead of falling back to HTTP or plain MQTT if TLS fails. MQTT clients use `cert.pem` as their trust store. For a CA-signed certificate, include the issuing CA certificate and any intermediate certificates in that file, after the server certificate. With mkcert, the CA certificate is `rootCA.pem` in the directory printed by `mkcert -CAROOT`. Append only the public certificate, never the CA's private key.
+Replace placeholders with independent secrets. Place a matching `cert.pem` and `key.pem` in the TLS directory. The certificate must be trusted by clients and valid for the broker hostname. Production startup fails instead of falling back to HTTP or plain MQTT if TLS fails. MQTT clients use `cert.pem` as their trust store. For a CA-signed certificate, include the issuing CA certificate and any intermediate certificates in that file, after the server certificate. With mkcert, the CA certificate is `rootCA.pem` in the directory printed by `mkcert -CAROOT`. Append only the public certificate, never the CA's private key.
 
-API requests must include the `x-api-key` header. The same key currently grants server-wide access. Bridge HTTP endpoints remain separate from the HTTPS API and must be protected by network isolation. MQTT messages, including integration data, are stored in the local history.
+API requests require either the `x-api-key` header or a user session token. Both grant server-wide access. The HTTP bridge endpoints remain separate from the HTTPS API and must be protected by network isolation. All MQTT messages, including integration data, are stored in the local history.
+
+User accounts can log in using `POST /auth/login` and use the returned token as `Authorization: Bearer <token>`. Configure `CONF_apiAuthJwtSecret` in `.env.local` even in development before using login.
+
+After starting the server once, generate a bcrypt hash of the first user's password locally with cost factor 12; never store the plaintext password. In `healthcore_database.db`, insert the user with `INSERT INTO users (username, password) VALUES ('YOUR_USERNAME', 'BCRYPT_HASH');`, replacing both placeholders with the desired username and hash.
 
 `CONF_corsURL` is a comma-separated list of exact browser or WebView origins, for example `https://app.example.org,capacitor://localhost`. An empty list grants no cross-origin browser access. Native requests without an `Origin` header remain supported and still require authentication. Remember: CORS != authentication!
 
@@ -325,6 +330,8 @@ http://localhost:9998/api-docs/
 (9998 is the standard server port and localhost the standard base URL, configured in `.env` - overwrite it in `.env.local` if you want)
 
 ### Available routes:
+- ```/auth:``` User login and logout
+- ```/users:``` User account management
 - ```/info:``` Info routes provide runtime and health details about the server and connected services
 - ```/data:``` Data routes offer generic CRUD access to allowed database tables with filtering and update controls
 - ```/devices:``` Device routes handle discovery, registration, connection management, metadata updates, and reading/writing device values across bridges
@@ -595,7 +602,7 @@ You can now generate and access reports through the following API endpoints:
 * `/reports`
 
 ### Internal agent foundation
-There is a lightweight, internal foundation for registering AI agents and the tools they may call. An agent declares its required permissions and tool IDs. Enable the assistant (the API feature that runs these agents) by setting `CONF_assistantEnabled=true` in `.env.local` and configure `CONF_llmEngineModel` with a local GGUF model (see above). The assistant requires `CONF_apiKey` to be set. The API key grants server-wide access; user-specific authorization is not implemented, so this endpoint is intended for trusted clients only.
+There is a lightweight, internal foundation for registering AI agents and the tools they may call. An agent declares its required permissions and tool IDs. Enable the assistant by setting `CONF_assistantEnabled=true` in `.env.local` and configure `CONF_llmEngineModel` with a local GGUF model (see above). Authenticate using the API key or a user session.
 
 You can use the authenticated `POST /assistant/chat` endpoint to call an agent:
 
