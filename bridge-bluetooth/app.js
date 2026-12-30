@@ -86,7 +86,7 @@ async function startBridgeAndServer() {
    * ==========================================
    */
   const mqtt       = require("mqtt");
-  let mqttOptions  = { clientId: BRIDGE_PREFIX, username: appConfig.CONF_brokerUsername, password: appConfig.CONF_brokerPassword,
+  let mqttOptions  = { clientId: BRIDGE_PREFIX, username: BRIDGE_PREFIX, password: appConfig.CONF_brokerPasswordBluetooth,
     will: {  // LWT: broker publishes this automatically if the bridge disconnects unexpectedly (e.g. crash)
       topic:   "server/bridge/status",
       payload: JSON.stringify({ bridge: BRIDGE_PREFIX, status: "offline" }),

@@ -173,8 +173,8 @@ async function startServer() {
     common.conLog("Security: API key authentication enabled", "gre");
   }
 
-  if (!appConfig.CONF_brokerUsername && !appConfig.CONF_brokerPassword) { // if no MQTT credentials configured, log warning and allow (development mode)
-    common.conLog("Security: No MQTT broker credentials configured. All clients are allowed. Set CONF_brokerUsername and CONF_brokerPassword in .env.local", "red");
+  if (appConfig.CONF_allowInsecureDevelopment && appConfig.CONF_environment === "development") {
+    common.conLog("Security: Insecure development mode is allowing all MQTT clients without authentication or topic ACLs.", "yel");
   }
   
   if (!appConfig.CONF_tlsPath) { // if TLS not configured, log warning and use HTTP (development mode)
@@ -328,7 +328,7 @@ async function startServer() {
    * MQTT client
    */
   const mqtt       = require("mqtt");
-  let mqttOptions  = { clientId: "server", username: appConfig.CONF_brokerUsername, password: appConfig.CONF_brokerPassword };
+  let mqttOptions  = { clientId: "server", username: "server", password: appConfig.CONF_brokerPasswordServer };
   if (appConfig.CONF_tlsPath) { // if TLS path is configured, try to load CA cert for secure connection (if cert not found, will log warning and continue without CA cert)
     try {
       mqttOptions.ca                 = [ fs.readFileSync(appConfig.CONF_tlsPath + "cert.pem") ];

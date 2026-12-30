@@ -5,35 +5,181 @@
  */
 const appConfig = require("../config");
 const common    = require("../common");
-appConfig.securityConfigAssert(appConfig);
+
+const BRIDGES   = ["zigbee", "matter", "bluetooth", "lora", "http", "integrations"];
+const ROLES     = ["server", ...BRIDGES];
+
+const BRIDGE_PUBLISH_TOPICS = new Set([ // Bridge publishes to server topics are explicitly listed to keep the broker policy auditable.
+    "server/bridge/status",
+    "server/devices/alert",
+    "server/devices/connect",
+    "server/devices/create",
+    "server/devices/disconnect",
+    "server/devices/discover",
+    "server/devices/list",
+    "server/devices/refresh",
+    "server/devices/remove",
+    "server/devices/scan/status",
+    "server/devices/status",
+    "server/devices/strength",
+    "server/devices/update",
+    "server/devices/values/get",
+    "server/integrations/accounts/list",
+    "server/integrations/accounts/tokens/set",
+    "server/integrations/syncrun/finish",
+    "server/integrations/syncrun/start",
+]);
+
+const BRIDGE_PASSWORD_CONFIG = { // Mapping of bridge roles to their corresponding configuration keys for passwords
+    server:         "CONF_brokerPasswordServer",
+    zigbee:         "CONF_brokerPasswordZigBee",
+    matter:         "CONF_brokerPasswordMatter",
+    bluetooth:      "CONF_brokerPasswordBluetooth",
+    lora:           "CONF_brokerPasswordLoRa",
+    http:           "CONF_brokerPasswordHTTP",
+    integrations:   "CONF_brokerPasswordIntegrations",
+};
 
 /**
- * SQLite
+ * Determines if the broker is running in an insecure development mode.
+ * @param {Object} config - Broker and security configuration.
+ * @returns {boolean} Whether insecure development authentication is explicitly allowed.
  */
-const database = require("better-sqlite3")("../healthcore_database.db");
-database.pragma("foreign_keys = ON");
+function isInsecureDevelopment(config) {
+    return config.CONF_environment === "development" &&
+        config.CONF_allowInsecureDevelopment === true &&
+        config.CONF_runtimeProduction !== true &&
+        process.env.NODE_ENV !== "production";
+}
 
 /**
- * Prepared SQLite statements (hoisted to avoid re-compilation on every publish)
+ * Authenticates MQTT clients from their role and configured bridge password.
+ * @param {Object} client - Aedes MQTT client instance.
+ * @param {string} username - Configured process role.
+ * @param {Buffer|string|undefined} password - MQTT password supplied by the client.
+ * @param {Object} config - Broker and security configuration.
+ * @param {Function} callback - Aedes authentication callback.
+ * @returns {void}
  */
-const statementInsertHistory = database.prepare(
-    "INSERT INTO mqtt_history (topic, message, callID, dateTime) VALUES (?, ?, ?, datetime('now', 'localtime'))"
-);
+function mqttClientAuthenticate(client, username, password, config, callback) {
+    if (isInsecureDevelopment(config)) {
+        client.healthcoreRole = "development";
+        return callback(null, true);
+    }
 
-const statementInsertValue = database.prepare(
-    "INSERT INTO mqtt_devices_values (deviceID, dateTime, dateTimeAsNumeric, property, value, valueAsNumeric, weekday, weekdaySin, weekdayCos, hour, hourSin, hourCos, month) VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-);
+    if (ROLES.includes(username) && password?.toString() === config[BRIDGE_PASSWORD_CONFIG[username]]) { // Check if the username is a valid role and the password matches the configured bridge password
+        client.healthcoreRole = username;
+        return callback(null, true);
+    }
+
+    const error = new Error("Authentication failed");
+    error.returnCode = 4; // MQTT return code for "Bad username or password"
+    return callback(error, false);
+}
+
+/**
+ * Verifies that a server payload identifies the bridge allowed to publish it.
+ * @param {string} role - Authenticated bridge role.
+ * @param {string} topic - MQTT topic of the published message.
+ * @param {Buffer|string} payload - MQTT message payload.
+ * @returns {boolean} Whether the payload is valid for the bridge role.
+ */
+function bridgePayloadMatchesRole(role, topic, payload) {
+    if (role === "server" || !topic.startsWith("server/")) {
+        return true;
+    }
+
+    let data;
+    try {
+        data = JSON.parse(payload.toString());
+    }
+    catch {
+        return false;
+    }
+
+    return (data && data.bridge === role); // Ensure the payload's bridge field matches the authenticated role
+}
+
+/**
+ * Authorizes an MQTT publish based on the authenticated client role and topic.
+ * @param {Object|null} client - Aedes MQTT client instance.
+ * @param {Object} packet - MQTT publish packet.
+ * @param {Function} callback - Aedes authorization callback.
+ * @returns {void}
+ */
+function mqttClientAuthorizePublish(client, packet, callback) {
+    if (!client) {
+        return callback(null, true);
+    }
+
+    const role          = client.healthcoreRole;
+    const topic         = packet.topic.toString();
+    const isDevelopment = role === "development";
+    const isServer      = role === "server";
+    const isBridge      = BRIDGES.includes(role); // Check if the client role is one of the defined bridges
+
+    const serverCanPublish = isServer && (topic.startsWith("server/") || BRIDGES.some(bridge => topic.startsWith(bridge + "/")));
+
+    const bridgeCanPublishOwnTopic      = isBridge && topic.startsWith(role + "/"); // Check if topic belongs to the bridge's own namespace
+    const topicIsBridgePublishAllowed   = BRIDGE_PUBLISH_TOPICS.has(topic); // Check if topic is named in the allowed bridge publish topics
+    const integrationsTopicIsAllowed    = !topic.startsWith("server/integrations/") || role === "integrations"; // Check if the topic is allowed for the integrations role
+    const payloadMatchesBridgeRole      = bridgePayloadMatchesRole(role, topic, packet.payload); // Check if the payload matches the bridge role
+
+    const bridgeCanPublishServerTopic   = isBridge && topicIsBridgePublishAllowed && integrationsTopicIsAllowed && payloadMatchesBridgeRole;
+    const allowed                       = isDevelopment || serverCanPublish || bridgeCanPublishOwnTopic || bridgeCanPublishServerTopic;
+
+    if (!allowed) {
+        return callback(new Error("Publish not authorized"));
+    }
+
+    return callback(null, true);
+}
+
+/**
+ * Authorizes an MQTT subscription based on the authenticated client role.
+ * @param {Object} client - Aedes MQTT client instance.
+ * @param {Object} subscription - MQTT subscription containing the requested topic.
+ * @param {Function} callback - Aedes authorization callback.
+ * @returns {void}
+ */
+function mqttClientAuthorizeSubscribe(client, subscription, callback) {
+    const role  = client.healthcoreRole;
+    const topic = subscription.topic;
+
+    const isDevelopment     = role === "development";
+    const isServer          = role === "server";
+    const isBridge          = BRIDGES.includes(role);
+
+    const serverCanSubscribe = isServer && (topic === "server/#" || topic.startsWith("server/"));
+
+    const bridgeCanSubscribe = isBridge && (topic === role + "/#" || topic.startsWith(role + "/"));
+
+    const allowed = isDevelopment || serverCanSubscribe || bridgeCanSubscribe;
+
+    return callback(null, allowed ? subscription : null);
+}
 
 /**
  * Starts and initializes the MQTT broker server.
- * @function startServer
+ * Configures TLS or TCP transport, authentication, authorization, persistence,
+ * broker event handlers, and graceful SIGINT shutdown.
+ * @returns {void}
  */
 function startServer() {
+    appConfig.securityConfigAssert(appConfig);
+
+    const database = require("better-sqlite3")("../healthcore_database.db");
+
+    database.pragma("foreign_keys = ON");
+
+    const statementInsertHistory    = database.prepare("INSERT INTO mqtt_history (topic, message, callID, dateTime) VALUES (?, ?, ?, datetime('now', 'localtime'))");
+    const statementInsertValue      = database.prepare("INSERT INTO mqtt_devices_values (deviceID, dateTime, dateTimeAsNumeric, property, value, valueAsNumeric, weekday, weekdaySin, weekdayCos, hour, hourSin, hourCos, month) VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+
     /**
      * Initialize the MQTT broker and the server
      */
-    const aedes = require("aedes")();
-    const net   = require("net");
+    const aedes     = require("aedes")();
+    const net       = require("net");
     let server;
 
     if (appConfig.CONF_tlsPath) {
@@ -45,6 +191,7 @@ function startServer() {
               key:  fs.readFileSync(appConfig.CONF_tlsPath + "key.pem"),
               cert: fs.readFileSync(appConfig.CONF_tlsPath + "cert.pem")
             };
+
             server = tls.createServer(options, aedes.handle);
             common.conLog("Broker: TLS enabled", "gre");
         }
@@ -52,6 +199,7 @@ function startServer() {
              if (!appConfig.CONF_allowInsecureDevelopment || process.env.NODE_ENV === "production") {
                  throw error;
              }
+
              common.conLog("Broker: Error loading TLS certs (" + error.message + "). Check CONF_tlsPath.", "red");
              common.conLog("Broker: Falling back to non-TLS (TCP)", "yel");
              server = net.createServer(aedes.handle);
@@ -66,23 +214,39 @@ function startServer() {
     });
 
     /**
-     * Validates client credentials against configured username and password. If no credentials are configured, all clients are allowed (development mode).
+     * Authenticates clients and logs the authentication result.
+     * @param {Object} client - Aedes MQTT client instance.
+     * @param {string} username - MQTT username.
+     * @param {Buffer|string|undefined} password - MQTT password.
+     * @param {Function} callback - Aedes authentication callback.
+     * @returns {void}
      */
-    aedes.authenticate = function (client, username, password, callback) {
-        if (!appConfig.CONF_brokerUsername && !appConfig.CONF_brokerPassword) {
-            return callback(null, true);
-        }
+    aedes.authenticate = (client, username, password, callback) => {
+        mqttClientAuthenticate(client, username, password, appConfig, (error, authenticated) => {
+             if (authenticated) {
+                 common.conLog("Broker: Client '" + client.id + "' authenticated successfully", "gre");
+             }
+             else {
+                 common.conLog("Broker: Client '" + client.id + "' authentication failed", "red");
+             }
+            callback(error, authenticated);
+        });
+    };
 
-        const passwordString = password ? password.toString() : "";
-        if (username === appConfig.CONF_brokerUsername && passwordString === appConfig.CONF_brokerPassword) {
-            common.conLog("Broker: Client '" + client.id + "' authenticated successfully", "gre");
-            return callback(null, true);
-        }
-
-        common.conLog("Broker: Client '" + client.id + "' authentication failed", "red");
-        const error      = new Error("Authentication failed");
-        error.returnCode = 4; // CONNACK return code: bad username or password
-        return callback(error, false);
+    /**
+     * Authorizes subscriptions and logs rejected topic subscriptions.
+     * @param {Object} client - Aedes MQTT client instance.
+     * @param {Object} subscription - Requested MQTT subscription.
+     * @param {Function} callback - Aedes subscription callback.
+     * @returns {void}
+     */
+    aedes.authorizeSubscribe = (client, subscription, callback) => {
+        mqttClientAuthorizeSubscribe(client, subscription, (error, authorizedSubscription) => {
+            if (!authorizedSubscription) {
+                common.conLog("Broker: Client '" + client.id + "' is not allowed to subscribe to '" + subscription.topic + "'", "red");
+            }
+            callback(error, authorizedSubscription);
+        });
     };
 
     /**
@@ -137,24 +301,29 @@ function startServer() {
     }
 
     /**
-     * Event handlers for the MQTT broker. These handlers log various events such as client connections, disconnections, subscriptions, and message publications to the console.
-     * @event client - Triggered when a new client connects to the broker.
-     * @event clientDisconnect - Triggered when a client disconnects from the broker.
-     * @event subscribe - Triggered when a client subscribes to a topic.
-     * @event publish - Triggered when a client publishes a message to a topic.
+     * Logs each newly connected MQTT client.
      */
     aedes.on("client", function (client) {
         common.conLog("Broker: Client '" + client.id + "' connected", "gre"); 
     });     
 
+    /**
+     * Logs each MQTT client that disconnects.
+     */
     aedes.on("clientDisconnect", function (client) {
         common.conLog("Broker: Client '" + client.id + "' disconnected", "red");
     });    
 
+    /**
+     * Logs all topics included in a successful subscription request.
+     */
     aedes.on("subscribe", function (subscriptions, client) {
         common.conLog("Broker: Client '" + client.id + "' subscribed to topics: " + subscriptions.map(sub => sub.topic).join(", "), "yel"); 
     });
 
+    /**
+     * Logs MQTT publishes received from authenticated clients.
+     */
     aedes.on("publish", function (packet, client) { 
         if (client) {        
             const topic     = packet.topic.toString();
@@ -166,51 +335,67 @@ function startServer() {
         }
     });
 
-    aedes.authorizePublish = function (client, packet, callback) { // execute SQL statements before MQTT messages are published
-        if (client) {
-            const topic   = packet.topic.toString();
-            const message = packet.payload.toString();
-
-            let data;
-            try {
-                data = JSON.parse(message);
+    /**
+     * Authorizes publishes, persists valid JSON messages, and stores device values.
+     * @param {Object} client - Aedes MQTT client instance.
+     * @param {Object} packet - MQTT publish packet.
+     * @param {Function} callback - Aedes authorization callback.
+     * @returns {void}
+     */
+    aedes.authorizePublish = function (client, packet, callback) {
+        mqttClientAuthorizePublish(client, packet, function (authorizationError, authorized) {
+            if (authorizationError || !authorized) {
+                if (client) {
+                    common.conLog("Broker: Client '" + client.id + "' is not allowed to publish to '" + packet.topic + "'", "red");
+                }
+                return callback(authorizationError || new Error("Publish not authorized"));
             }
-            catch { // non-JSON message - allow it to pass through without DB insertion
-                return callback(null, true);
-            }
 
-            const callID = data.callID ?? null;
+            if (client) {
+                const topic   = packet.topic.toString();
+                const message = packet.payload.toString();
 
-            try {
-                statementInsertHistory.run(topic, message, callID);
+                let data;
+                try {
+                    data = JSON.parse(message);
+                }
+                catch { // non-JSON message - allow it to pass through without DB insertion
+                    return callback(null, true);
+                }
 
-                if (topic === "server/devices/values/get") { // if topic is for device values, then insert values also into mqtt_devices_values to use for alerts and related analytics
-                    const timeFeatures = timeFeaturesExtract(Date.now()); // extract time features from the current date and time
+                const callID = data.callID ?? null;
 
-                    if (!data.values || typeof data.values !== "object" || Array.isArray(data.values)) { // validate that data.values exists and is an object (not an array)
-                        common.conLog("Broker: data.values is missing or not an object, skipping value insertion", "red");
-                        return callback(null, true);
+                try {
+                    statementInsertHistory.run(topic, message, callID);
+
+                    if (topic === "server/devices/values/get") { // if topic is for device values, then insert values also into mqtt_devices_values to use for alerts and related analytics
+                        const timeFeatures = timeFeaturesExtract(Date.now()); // extract time features from the current date and time
+
+                        if (!data.values || typeof data.values !== "object" || Array.isArray(data.values)) { // validate that data.values exists and is an object (not an array)
+                            common.conLog("Broker: data.values is missing or not an object, skipping value insertion", "red");
+                            return callback(null, true);
+                        }
+
+                        const deviceID = common.deviceGetIDByUUID(data.uuid, data.bridge, database); // translate uuid and bridge to numeric deviceID once for this message
+                        if (deviceID === null) {
+                            common.conLog("Broker: Device uuid '" + data.uuid + "' not found in database, skipping value insertion", "red");
+                            return callback(null, true);
+                        }
+
+                        for (const [property, value] of Object.entries(data.values)) { // iterate over each property
+                            statementInsertValue.run(
+                                deviceID, timeFeatures.dateTimeAsNumeric, property, value.value, value.valueAsNumeric, timeFeatures.weekday, timeFeatures.weekdaySin, timeFeatures.weekdayCos, timeFeatures.hour, timeFeatures.hourSin, timeFeatures.hourCos, timeFeatures.month);
+                        }
+                        common.conLog("Broker: MQTT device values inserted into database", "gre");
                     }
-
-                    const deviceID = common.deviceGetIDByUUID(data.uuid, data.bridge, database); // translate uuid and bridge to numeric deviceID once for this message
-                    if (deviceID === null) {
-                        common.conLog("Broker: Device uuid '" + data.uuid + "' not found in database, skipping value insertion", "red");
-                        return callback(null, true);
-                    }
-
-                    for (const [property, value] of Object.entries(data.values)) { // iterate over each property
-                        statementInsertValue.run(
-                            deviceID, timeFeatures.dateTimeAsNumeric, property, value.value, value.valueAsNumeric, timeFeatures.weekday, timeFeatures.weekdaySin, timeFeatures.weekdayCos, timeFeatures.hour, timeFeatures.hourSin, timeFeatures.hourCos, timeFeatures.month);
-                    }
-                    common.conLog("Broker: MQTT device values inserted into database", "gre");
+                }
+                catch (error) {
+                    common.conLog("Broker: Error while inserting topic and message into history or values:", "red");
+                    common.conLog(error, "std", false);
                 }
             }
-            catch (error) {
-                common.conLog("Broker: Error while inserting topic and message into history or values:", "red");
-                common.conLog(error, "std", false);
-            }
-        }
-        callback(null, true);
+            callback(null, true);
+        });
     };
 
     /**
@@ -228,25 +413,23 @@ function startServer() {
     });
 }
 
-/** 
- * Unhandled errors
- */
-process.on("unhandledRejection", function (reason) {
-    common.conLog("Broker: Unhandled promise rejection: " + reason, "red");
-});
+module.exports = { mqttClientAuthenticate, mqttClientAuthorizePublish, mqttClientAuthorizeSubscribe };
 
-/** 
- * Uncaught exceptions
- */
-process.on("uncaughtException", function (error) {
-    common.conLog("Broker: Uncaught exception: " + error.message, "red");
-    common.conLog(error.stack, "std", false);
-});
+if (require.main === module) { // If this file is run directly, start the server
+    process.on("unhandledRejection", function (reason) {
+        common.conLog("Broker: Unhandled promise rejection: " + reason, "red");
+    });
 
-try {
-    startServer();
-}
-catch (error) {
-    common.conLog("Broker: Startup failed: " + error.message, "red");
-    process.exit(1);
+    process.on("uncaughtException", function (error) {
+        common.conLog("Broker: Uncaught exception: " + error.message, "red");
+        common.conLog(error.stack, "std", false);
+    });
+
+    try {
+        startServer();
+    }
+    catch (error) {
+        common.conLog("Broker: Startup failed: " + error.message, "red");
+        process.exit(1);
+    }
 }

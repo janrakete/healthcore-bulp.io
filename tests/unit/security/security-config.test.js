@@ -12,8 +12,13 @@ const secureConfig = {
   CONF_usersAuthLoginAttemptsMax: 10,
   CONF_usersAuthLoginTimeWindowMinutes: 15,
   CONF_usersPasswordLengthMin: 12,
-  CONF_brokerUsername: "server",
-  CONF_brokerPassword: "different-password",
+  CONF_brokerPasswordServer: "server-password",
+  CONF_brokerPasswordZigBee: "zigbee-password",
+  CONF_brokerPasswordMatter: "matter-password",
+  CONF_brokerPasswordBluetooth: "bluetooth-password",
+  CONF_brokerPasswordLoRa: "lora-password",
+  CONF_brokerPasswordHTTP: "http-password",
+  CONF_brokerPasswordIntegrations: "integrations-password",
   CONF_brokerAddress: "mqtts://localhost:9999",
   CONF_corsURL: [],
   CONF_tlsPath: path.join(path.parse(process.cwd()).root, "outside-healthcore"),
@@ -36,13 +41,13 @@ describe("security configuration", () => {
     const errors = securityConfigErrors({
       ...secureConfig,
       CONF_apiKey: "short-secret",
-      CONF_brokerPassword: "",
+      CONF_brokerPasswordServer: "",
       CONF_brokerAddress: "mqtt://localhost:9999",
       CONF_tlsPath: "",
       CONF_corsURL: ["*"],
     }, "production");
     expect(errors.join(" ")).toMatch(/CONF_apiKey/);
-    expect(errors.join(" ")).toMatch(/CONF_brokerPassword/);
+    expect(errors.join(" ")).toMatch(/MQTT process password/);
     expect(errors.join(" ")).toMatch(/CONF_brokerAddress/);
     expect(errors.join(" ")).toMatch(/CONF_tlsPath/);
     expect(errors.join(" ")).toMatch(/CONF_corsURL/);
@@ -66,6 +71,11 @@ describe("security configuration", () => {
 
   test("requires a host in the MQTT broker URL", () => {
     expect(securityConfigErrors({ ...secureConfig, CONF_brokerAddress: "mqtts:" }, "production").join(" ")).toMatch(/CONF_brokerAddress/);
+  });
+
+  test("requires distinct MQTT passwords for all processes", () => {
+    const config = { ...secureConfig, CONF_brokerPasswordHTTP: secureConfig.CONF_brokerPasswordServer };
+    expect(securityConfigErrors(config, "production").join(" ")).toMatch(/MQTT process passwords/);
   });
 
   test("requires a separate user session secret", () => {

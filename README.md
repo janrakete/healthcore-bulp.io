@@ -294,7 +294,7 @@ CONF_environment=development
 CONF_allowInsecureDevelopment=true
 ```
 
-Do not expose an unsecured development instance to an untrusted network.
+In this mode, MQTT authentication and topic ACLs are disabled. Do not expose an unsecured development instance to an untrusted network.
 
 For **production**, including `production-start.sh`, use:
 
@@ -303,14 +303,19 @@ CONF_environment=production
 CONF_allowInsecureDevelopment=false
 CONF_apiKey=[random-secret-of-at-least-32-characters]
 CONF_apiAuthJwtSecret=[different-random-secret-of-at-least-32-characters]
-CONF_brokerUsername=[mqtt-username]
-CONF_brokerPassword=[different-mqtt-password]
+CONF_brokerPasswordServer=[unique-random-server-password]
+CONF_brokerPasswordZigBee=[unique-random-zigbee-password]
+CONF_brokerPasswordMatter=[unique-random-matter-password]
+CONF_brokerPasswordBluetooth=[unique-random-bluetooth-password]
+CONF_brokerPasswordLoRa=[unique-random-lora-password]
+CONF_brokerPasswordHTTP=[unique-random-http-password]
+CONF_brokerPasswordIntegrations=[unique-random-integrations-password]
 CONF_brokerAddress=mqtts://localhost:9999
 CONF_tlsPath=/absolute/path/outside/the/repository
 CONF_corsURL=
 ```
 
-Replace placeholders with independent secrets. Place a matching `cert.pem` and `key.pem` in the TLS directory. The certificate must be trusted by clients and valid for the broker hostname. Production startup fails instead of falling back to HTTP or plain MQTT if TLS fails. MQTT clients use `cert.pem` as their trust store. For a CA-signed certificate, include the issuing CA certificate and any intermediate certificates in that file, after the server certificate. With mkcert, the CA certificate is `rootCA.pem` in the directory printed by `mkcert -CAROOT`. Append only the public certificate, never the CA's private key.
+Replace every password placeholder with a different random secret. The MQTT process names are the fixed MQTT usernames; each process can publish and subscribe only to its assigned topics. Place a matching `cert.pem` and `key.pem` in the TLS directory. The certificate must be trusted by clients and valid for the broker hostname. Production startup fails instead of falling back to HTTP or plain MQTT if TLS fails. MQTT clients use `cert.pem` as their trust store. For a CA-signed certificate, include the issuing CA certificate and any intermediate certificates in that file, after the server certificate. With mkcert, the CA certificate is `rootCA.pem` in the directory printed by `mkcert -CAROOT`. Append only the public certificate, never the CA's private key.
 
 API requests require either the `x-api-key` header or a user session token. Both grant server-wide access. The HTTP bridge endpoints remain separate from the HTTPS API and must be protected by network isolation. All MQTT messages, including integration data, are stored in the local history.
 

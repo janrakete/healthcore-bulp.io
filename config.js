@@ -89,8 +89,13 @@ const appConfig = {
   CONF_portBridgeLoRa                                 : toInt(process.env.CONF_portBridgeLoRa),
   CONF_portBridgeMatter                               : toInt(process.env.CONF_portBridgeMatter),
   CONF_brokerAddress                                  : process.env.CONF_brokerAddress,
-  CONF_brokerUsername                                 : process.env.CONF_brokerUsername,
-  CONF_brokerPassword                                 : process.env.CONF_brokerPassword,
+  CONF_brokerPasswordServer                           : process.env.CONF_brokerPasswordServer,
+  CONF_brokerPasswordZigBee                           : process.env.CONF_brokerPasswordZigBee,
+  CONF_brokerPasswordMatter                           : process.env.CONF_brokerPasswordMatter,
+  CONF_brokerPasswordBluetooth                        : process.env.CONF_brokerPasswordBluetooth,
+  CONF_brokerPasswordLoRa                             : process.env.CONF_brokerPasswordLoRa,
+  CONF_brokerPasswordHTTP                             : process.env.CONF_brokerPasswordHTTP,
+  CONF_brokerPasswordIntegrations                     : process.env.CONF_brokerPasswordIntegrations,
   CONF_dbPort                                         : toInt(process.env.CONF_dbPort),
   CONF_corsURL                                        : (process.env.CONF_corsURL || "").split(",").map(url => url.trim()).filter(Boolean),
   CONF_serverID                                       : process.env.CONF_serverID,
@@ -227,14 +232,21 @@ function securityConfigErrors(config, nodeEnv = process.env.NODE_ENV) {
     errors.push("CONF_apiAuthJwtSecret must contain at least 32 characters and differ from CONF_apiKey.");
   }
 
-  const username = config.CONF_brokerUsername;
-  const password = config.CONF_brokerPassword;
+  const brokerPasswords = [
+    ["server", config.CONF_brokerPasswordServer],
+    ["zigbee", config.CONF_brokerPasswordZigBee],
+    ["matter", config.CONF_brokerPasswordMatter],
+    ["bluetooth", config.CONF_brokerPasswordBluetooth],
+    ["lora", config.CONF_brokerPasswordLoRa],
+    ["http", config.CONF_brokerPasswordHTTP],
+    ["integrations", config.CONF_brokerPasswordIntegrations],
+  ];
 
-  if (typeof username !== "string" || !username.trim() || typeof password !== "string" || !password.trim()) {
-    errors.push("CONF_brokerUsername and CONF_brokerPassword are required.");
+  if (brokerPasswords.some(([username, password]) => typeof password !== "string" || !password.trim() || username === password)) {
+    errors.push("Each MQTT process password must be non-empty and differ from its username.");
   }
-  else if (username === password) {
-    errors.push("MQTT username and password must differ.");
+  else if (new Set(brokerPasswords.map(([, password]) => password)).size !== brokerPasswords.length) {
+    errors.push("MQTT process passwords must all be different.");
   }
 
   if (!Array.isArray(config.CONF_corsURL) || config.CONF_corsURL.includes("*")) {
