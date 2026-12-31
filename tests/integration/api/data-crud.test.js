@@ -5,7 +5,7 @@
  */
 
 jest.mock("../../../config", () => ({
-  CONF_tablesAllowedForAPI:        ["individuals", "rooms", "users", "sos", "settings", "push_tokens", "alert_rules"],
+  CONF_tablesAllowedForAPI:        ["individuals", "rooms", "users", "users_sessions", "USERS_SESSIONS", "sos", "settings", "push_tokens", "alert_rules"],
   CONF_tablesMaxEntriesReturned:   500,
   CONF_apiKey:                     "",  // dev mode - no auth required
   CONF_apiCallTimeoutMilliseconds: 3000,
@@ -100,6 +100,14 @@ describe("POST /data/:table (Insert)", () => {
       .send({ name: "Test", number: "123", nonExistentColumn: "bad" });
     expect(res.status).toBe(400);
     expect(res.body.error).toContain("does not exists in table");
+  });
+
+  test("Insert with a valid and an unknown column does not insert a row", async () => {
+    const res = await request(app)
+      .post("/data/sos")
+      .send({ name: "Rejected entry", nonExistentColumn: "bad" });
+    expect(res.status).toBe(400);
+    expect(db.prepare("SELECT * FROM sos WHERE name = ?").get("Rejected entry")).toBeUndefined();
   });
 
   test("Insert with empty payload → 400", async () => {
@@ -239,6 +247,16 @@ describe("PATCH /data/:table (Update)", () => {
     expect(res.body.error).toBe("PATCH needs a condition.");
   });
 
+  test.each(["orderBy=sosID,ASC", "limit=1"])("Update with only %s does not change any rows", async (query) => {
+    const before = db.prepare("SELECT sosID, name FROM sos ORDER BY sosID").all();
+    const res = await request(app)
+      .patch(`/data/sos?${query}`)
+      .send({ name: "No Filter" });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("PATCH needs a condition.");
+    expect(db.prepare("SELECT sosID, name FROM sos ORDER BY sosID").all()).toEqual(before);
+  });
+
   test("Update with invalid column → 400", async () => {
     const res = await request(app)
       .patch(`/data/sos?sosID=${sosID}`)
@@ -291,6 +309,14 @@ describe("DELETE /data/:table (Delete)", () => {
     expect(res.body.error).toContain("DELETE needs a condition");
   });
 
+  test.each(["limit=1", "orderBy=sosID,ASC"])("Delete with only %s does not remove any rows", async (query) => {
+    const countBefore = db.prepare("SELECT COUNT(*) AS count FROM sos").get().count;
+    const res = await request(app).delete(`/data/sos?${query}`);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("DELETE needs a condition.");
+    expect(db.prepare("SELECT COUNT(*) AS count FROM sos").get().count).toBe(countBefore);
+  });
+
   test("Delete non-existing entry → 400 entry not found", async () => {
     const res = await request(app).delete("/data/sos?sosID=99999");
     expect(res.status).toBe(400);
@@ -320,6 +346,16 @@ describe("DELETE /data/:table (Delete)", () => {
 
 describe("SQL Injection Protection", () => {
 
+  test.each(["users", "users_sessions", "USERS_SESSIONS"])(
+    "Account table %s is inaccessible even when configured as allowed",
+    async (table) => {
+      expect((await request(app).get(`/data/${table}`)).status).toBe(400);
+      expect((await request(app).post(`/data/${table}`).send({ username: "test" })).status).toBe(400);
+      expect((await request(app).patch(`/data/${table}?userID=1`).send({ username: "test" })).status).toBe(400);
+      expect((await request(app).delete(`/data/${table}?userID=1`)).status).toBe(400);
+    }
+  );
+
   test("Table name with SQL injection → 400", async () => {
     const res = await request(app).get("/data/sos;DROP%20TABLE%20sos");
     expect(res.status).toBe(400);
@@ -347,5 +383,11 @@ describe("SQL Injection Protection", () => {
     const check = await request(app).get("/data/sos");
     expect(check.status).toBe(200);
     expect(check.body.results.length).toBeGreaterThan(0);
+  });
+
+  test("SQL-like filter values do not match unrelated rows", async () => {
+    const res = await request(app).get("/data/sos").query({ name: "' OR 1=1 --" });
+    expect(res.status).toBe(200);
+    expect(res.body.results).toEqual([]);
   });
 });

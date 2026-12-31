@@ -216,7 +216,7 @@ router.get("/:table", async function (request, response) {
  *   /data/{table}:
  *     delete:
  *       summary: Deleting data from a table
- *       description: This endpoint allows you to delete data from a specified table. Allowed tables are defined in the .env file (CONF_tablesAllowedForAPI).
+ *       description: This endpoint allows you to delete data from a specified table. Allowed tables are defined in the .env file (CONF_tablesAllowedForAPI). At least one column filter is required; orderBy and limit are not filters.
  *       tags:
  *         - Data manipulation (standard allowed tables are "individuals","rooms","sos","settings", "push_tokens", "alert_rules")
  *       parameters:
@@ -272,7 +272,7 @@ router.delete("/:table", async function (request, response) {
       try {
          const condition = await SQLQueryBuilders.buildWhereClause(table, payload);
          if (condition.status === "ok") {
-            if (condition.condition && condition.condition.trim() !== "") {
+            if (Object.keys(condition.parameters).length > 0) {
                const sql = "DELETE FROM " + table + " WHERE rowid IN (SELECT rowid FROM " + table + condition.condition + " LIMIT 1)";
                common.conLog("Server route 'Data': DELETE Request: access table '" + table + "'", "gre");
                common.conLog("Execute statement: " + sql, "std", false);
@@ -316,7 +316,7 @@ router.delete("/:table", async function (request, response) {
  *   /data/{table}:
  *     patch:
  *       summary: Update data in a table
- *       description: This endpoint allows you to update data in a specified table. Allowed tables are defined in the .env file (CONF_tablesAllowedForAPI).
+ *       description: This endpoint allows you to update data in a specified table. Allowed tables are defined in the .env file (CONF_tablesAllowedForAPI). At least one column filter is required; orderBy and limit are not filters.
  *       tags:
  *        - Data manipulation (standard allowed tables are "individuals","rooms","sos","settings", "push_tokens", "alert_rules")
  *       parameters:
@@ -383,7 +383,7 @@ router.patch("/:table", async function (request, response) {
 
          const condition = await SQLQueryBuilders.buildWhereClause(table, query);
          if (condition.status === "ok") {
-            if (condition.condition && condition.condition.trim() !== "") {
+            if (Object.keys(condition.parameters).length > 0) {
 
                const statement = await SQLQueryBuilders.buildSqlMutationFragment(table, payload, "UPDATE");
                if (statement.status === "ok") {
