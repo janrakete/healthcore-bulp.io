@@ -29,8 +29,13 @@ function loadMigrations(migrationsDir) {
         const migrationPath = path.join(migrationsDir, file);
         const migration     = require(migrationPath);
 
-        if (!migration || typeof migration.id !== "string" || typeof migration.up !== "function") {
-            throw new Error("Invalid migration module: " + file + " (expected { id, up })");
+        if (!migration || typeof migration.id !== "string" || typeof migration.up !== "function") { // Migration must export an object with id (string) and up (function)
+            throw new 
+            Error("Invalid migration module: " + file + " (expected { id, up })");
+        }
+
+        if (migration.up.constructor.name === "AsyncFunction") { // Migration must be also synchronous
+            throw new Error("Invalid migration module: " + file + " (up must be synchronous)");
         }
 
         migrations.push({
@@ -45,11 +50,10 @@ function loadMigrations(migrationsDir) {
 
 /**
  * Applies pending migrations in a transaction and stores progress in update_history.
+ * @param {string} migrationsDir - Directory containing migration modules
+ * @throws {Error} If a migration fails or is invalid
  */
-function runMigrations() {
-    const migrationsDir = path.resolve(__dirname, "../../_migrations");
-    
-
+function runMigrations(migrationsDir = path.resolve(__dirname, "../../_migrations")) {
     const appliedRows   = database.prepare("SELECT migrationID FROM update_history WHERE type = 'database'").all(); // get list of applied migrations
     const appliedSet    = new Set(appliedRows.map((row) => row.migrationID));
 
@@ -71,7 +75,11 @@ function runMigrations() {
         common.conLog("Database migration: Applying " + migration.id + " (" + migration.sourceFile + ")", "yel");
 
         const transaction = database.transaction(() => {
-            migration.up(database);// run the migration's up function to apply changes
+            const result = migration.up(database); // Run the migration synchronously
+            if (result && typeof result.then === "function") { // Migration returned a promise, which is not allowed (must be synchronous)
+                throw new Error("Migration " + migration.id + " must complete synchronously.");
+            }
+
             database.prepare("INSERT INTO update_history (migrationID, type) VALUES (?, 'database')").run(migration.id);
         });
 
